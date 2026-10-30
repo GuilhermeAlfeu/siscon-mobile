@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'package:siscon_mobile/core/navigation/app_routes.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
 import 'package:siscon_mobile/core/utils/formatadores.dart';
-import 'package:siscon_mobile/data/mock_data.dart';
 import 'package:siscon_mobile/data/app_store.dart';
-import 'package:siscon_mobile/data/models.dart';
-import 'package:siscon_mobile/features/mais/mais_page.dart';
+import 'package:siscon_mobile/shared/visual/categoria_aviso_visual.dart';
 import 'package:siscon_mobile/shared/widgets/cobranca_card.dart';
 import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
 
@@ -20,13 +19,17 @@ class InicioPage extends StatelessWidget {
     final store = AppStore.instance;
     final reserva = store.proximaReserva;
     final solicitacao = store.ultimaSolicitacao;
+    final cobranca = store.cobrancaAtual;
+    final comunicados = store.comunicados;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
         // Cobrança em aberto
-        CobrancaCard(cobranca: MockData.cobranca),
-        const SizedBox(height: 24),
+        if (cobranca != null) ...[
+          CobrancaCard(cobranca: cobranca),
+          const SizedBox(height: 24),
+        ],
 
         // Atalhos
         Row(
@@ -51,7 +54,7 @@ class InicioPage extends StatelessWidget {
               label: 'Solicitações',
               color: AppColors.orange,
               soft: AppColors.orangeSoft,
-              onTap: () => abrirManutencao(context),
+              onTap: () => Navigator.pushNamed(context, AppRoutes.manutencao),
             ),
             _QuickAction(
               icon: Icons.meeting_room_outlined,
@@ -71,13 +74,13 @@ class InicioPage extends StatelessWidget {
           onAction: () => onNavigate(1),
         ),
         const SizedBox(height: 12),
-        for (var i = 0; i < MockData.comunicados.length; i++) ...[
+        for (var i = 0; i < comunicados.length; i++) ...[
           _ComunicadoTile(
-            comunicado: MockData.comunicados[i],
+            aviso: comunicados[i],
             agora: store.agora,
             onTap: () => onNavigate(1),
           ),
-          if (i < MockData.comunicados.length - 1)
+          if (i < comunicados.length - 1)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Divider(height: 1),
@@ -132,7 +135,7 @@ class InicioPage extends StatelessWidget {
                           Text(reserva.espaco, style: AppText.cardTitle),
                           const SizedBox(height: 2),
                           Text(
-                            '${formatarDiaMes(reserva.data)} · ${formatarHora(reserva.inicio)} às ${formatarHora(reserva.fim)}',
+                            '${formatarDiaMes(reserva.data)} · ${formatarIntervalo(reserva.inicio, reserva.fim)}',
                             style: AppText.caption,
                           ),
                           const SizedBox(height: 6),
@@ -154,7 +157,7 @@ class InicioPage extends StatelessWidget {
           SisconCard(
             color: AppColors.orangeSoft,
             borderColor: AppColors.orangeSoft,
-            onTap: () => abrirManutencao(context),
+            onTap: () => Navigator.pushNamed(context, AppRoutes.manutencao),
             child: Row(
               children: [
                 const CircleIcon(
@@ -168,7 +171,7 @@ class InicioPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        solicitacao.status == 'Em atendimento'
+                        solicitacao.status == StatusSolicitacao.emAtendimento
                             ? 'Sua solicitação está em atendimento'
                             : 'Sua solicitação foi aberta',
                         style: const TextStyle(
@@ -178,7 +181,7 @@ class InicioPage extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${solicitacao.extra} · ${solicitacao.titulo}',
+                        '${solicitacao.categoria} · ${solicitacao.titulo}',
                         style: AppText.caption,
                       ),
                     ],
@@ -216,7 +219,7 @@ class InicioPage extends StatelessWidget {
                 title: const Text('Encomendas'),
                 onTap: () {
                   Navigator.pop(sheet);
-                  abrirEncomendas(context);
+                  Navigator.pushNamed(context, AppRoutes.encomendas);
                 },
               ),
               ListTile(
@@ -228,7 +231,7 @@ class InicioPage extends StatelessWidget {
                 title: const Text('Visitantes'),
                 onTap: () {
                   Navigator.pop(sheet);
-                  abrirVisitantes(context);
+                  Navigator.pushNamed(context, AppRoutes.visitantes);
                 },
               ),
             ],
@@ -295,12 +298,12 @@ class _QuickAction extends StatelessWidget {
 
 class _ComunicadoTile extends StatelessWidget {
   const _ComunicadoTile({
-    required this.comunicado,
+    required this.aviso,
     required this.agora,
     required this.onTap,
   });
 
-  final Comunicado comunicado;
+  final Aviso aviso;
   final DateTime agora;
   final VoidCallback onTap;
 
@@ -314,8 +317,8 @@ class _ComunicadoTile extends StatelessWidget {
           CircleIcon(
             Icons.campaign_outlined,
             size: 40,
-            color: comunicado.cor,
-            background: comunicado.corSoft,
+            color: aviso.categoria.cor,
+            background: aviso.categoria.corSoft,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -326,7 +329,7 @@ class _ComunicadoTile extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '${comunicado.origem} · ${momentoDaPublicacao(comunicado.publicadoEm, agora)}',
+                        '${aviso.origem} · ${momentoDaPublicacao(aviso.publicadoEm, agora)}',
                         style: const TextStyle(
                           fontSize: 10,
                           letterSpacing: 0.4,
@@ -334,13 +337,13 @@ class _ComunicadoTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (comunicado.naoLido(agora)) const NewDot(),
+                    if (aviso.naoLido(agora)) const NewDot(),
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(comunicado.titulo, style: AppText.cardTitle),
+                Text(aviso.titulo, style: AppText.cardTitle),
                 const SizedBox(height: 2),
-                Text(comunicado.resumo, style: AppText.caption),
+                Text(aviso.resumo ?? '', style: AppText.caption),
               ],
             ),
           ),

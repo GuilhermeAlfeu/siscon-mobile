@@ -2,18 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:siscon_mobile/data/app_store.dart';
-import 'package:siscon_mobile/data/mock_data.dart';
+import 'package:siscon_mobile/data/repositories/mock_siscon_repository.dart';
 
-/// Fixa o relógio e devolve o store ao estado inicial ao final do teste.
+/// Devolve o store ao estado inicial antes de cada teste.
+void carregarDadosAntesDeCadaTeste() {
+  setUp(() => AppStore.instance.carregar(MockSisconRepository()));
+}
+
+/// Fixa o relógio até o final do teste.
 void fixarHorario(DateTime agora) {
   final store = AppStore.instance;
   store.relogio = () => agora;
-  addTearDown(() {
-    store.relogio = DateTime.now;
-    store.reservas.clear();
-    store.nome = MockData.usuario.nome;
-    store.iniciais = MockData.usuario.iniciais;
-  });
+  addTearDown(() => store.relogio = DateTime.now);
 }
 
 void usarTela(WidgetTester tester, Size tamanho) {
@@ -24,10 +24,9 @@ void usarTela(WidgetTester tester, Size tamanho) {
 
 const telaAlta = Size(412, 1600);
 
-ReservaItem reserva(String espaco, DateTime dia, int inicio, int fim) =>
-    ReservaItem(
-      espaco,
-      dia,
-      TimeOfDay(hour: inicio, minute: 0),
-      TimeOfDay(hour: fim, minute: 0),
-    );
+Reserva reserva(String espaco, DateTime dia, int inicio, int fim) => Reserva(
+  espaco,
+  dia,
+  TimeOfDay(hour: inicio, minute: 0),
+  TimeOfDay(hour: fim, minute: 0),
+);

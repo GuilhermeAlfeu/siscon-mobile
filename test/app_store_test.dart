@@ -2,11 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/app_store.dart';
-import 'package:siscon_mobile/data/mock_data.dart';
+import 'package:siscon_mobile/data/mock/mock_data.dart';
 
 import 'helpers.dart';
 
 void main() {
+  carregarDadosAntesDeCadaTeste();
+
   final store = AppStore.instance;
   final hoje = DateTime(2026, 10, 30);
 
@@ -98,7 +100,7 @@ void main() {
 
   group('Indicadores por data', () {
     test('cobrança conta os dias até o vencimento', () {
-      final cobranca = MockData.cobranca;
+      final cobranca = MockData.cobrancasEmAberto.first;
 
       expect(cobranca.diasParaVencer(DateTime(2026, 10, 30, 23)), 6);
       expect(cobranca.vencida(DateTime(2026, 11, 5, 23)), isFalse);

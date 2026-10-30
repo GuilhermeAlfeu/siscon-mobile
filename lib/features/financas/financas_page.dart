@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:siscon_mobile/core/theme/app_theme.dart';
-import 'package:siscon_mobile/data/mock_data.dart';
-import 'package:siscon_mobile/data/models.dart';
+import 'package:siscon_mobile/core/utils/formatadores.dart';
+import 'package:siscon_mobile/data/app_store.dart';
 import 'package:siscon_mobile/shared/widgets/cobranca_card.dart';
 import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
 
@@ -11,8 +11,10 @@ class FinancasPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pagamentos = MockData.pagamentos;
-    final emAberto = MockData.cobrancasEmAberto.length;
+    final store = AppStore.instance;
+    final pagamentos = store.pagamentos;
+    final cobranca = store.cobrancaAtual;
+    final emAberto = store.cobrancasEmAberto.length;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -40,20 +42,28 @@ class FinancasPage extends StatelessWidget {
         const SizedBox(height: 20),
 
         // Cobrança em aberto (com composição)
-        CobrancaCard(cobranca: MockData.cobranca, detalhado: true),
-        const SizedBox(height: 28),
+        if (cobranca != null) ...[
+          CobrancaCard(cobranca: cobranca, detalhado: true),
+          const SizedBox(height: 28),
+        ],
 
         // Histórico
         Row(
           children: [
             const Expanded(
-              child: Text('Histórico de pagamentos', style: AppText.sectionTitle),
+              child: Text(
+                'Histórico de pagamentos',
+                style: AppText.sectionTitle,
+              ),
             ),
             InkWell(
               onTap: () => showSoon(context),
               borderRadius: BorderRadius.circular(20),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(20),
@@ -146,21 +156,31 @@ class _PagamentoTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(pagamento.titulo, style: AppText.cardTitle),
+                  Text(mesEAno(pagamento.referencia), style: AppText.cardTitle),
                   const SizedBox(height: 2),
-                  Text(pagamento.pagoEm, style: AppText.caption),
+                  Text(
+                    'Pago em ${dataCurta(pagamento.pagoEm)} ${pagamento.pagoEm.year}',
+                    style: AppText.caption,
+                  ),
                 ],
               ),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(pagamento.valor, style: AppText.cardTitle),
+                Text(
+                  formatarMoeda(pagamento.valorCentavos),
+                  style: AppText.cardTitle,
+                ),
                 const SizedBox(height: 2),
                 const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.check_circle, size: 13, color: AppColors.success),
+                    Icon(
+                      Icons.check_circle,
+                      size: 13,
+                      color: AppColors.success,
+                    ),
                     SizedBox(width: 3),
                     Text(
                       'Pago',

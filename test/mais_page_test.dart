@@ -23,6 +23,8 @@ Future<void> _abrirDialogo(
 }
 
 void main() {
+  carregarDadosAntesDeCadaTeste();
+
   final store = AppStore.instance;
 
   testWidgets('Cancelar novo visitante fecha sem erro e sem salvar', (
@@ -46,14 +48,14 @@ void main() {
     await tester.tap(find.text('Autorizar'));
     await tester.pumpAndSettle();
 
-    expect(store.visitantes.last.titulo, 'João');
+    expect(store.visitantes.last.nome, 'João');
     expect(find.textContaining('Autorizado'), findsOneWidget);
   });
 
   testWidgets('Cancelar nova solicitação fecha sem erro e sem salvar', (
     tester,
   ) async {
-    final antes = store.manutencoes.length;
+    final antes = store.solicitacoes.length;
     await _abrirDialogo(tester, 'Manutenção', 'Nova solicitação');
 
     await tester.enterText(find.byType(TextField).first, 'Garagem');
@@ -61,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AlertDialog), findsNothing);
-    expect(store.manutencoes.length, antes);
+    expect(store.solicitacoes.length, antes);
   });
 
   testWidgets('Enviar solicitação adiciona o registro', (tester) async {
@@ -72,7 +74,7 @@ void main() {
     await tester.tap(find.text('Enviar'));
     await tester.pumpAndSettle();
 
-    expect(store.manutencoes.last.titulo, 'Garagem');
-    expect(store.manutencoes.last.status, 'Aberta');
+    expect(store.solicitacoes.last.titulo, 'Garagem');
+    expect(store.solicitacoes.last.status, StatusSolicitacao.aberta);
   });
 }

@@ -10,26 +10,20 @@ class ReservasPage extends StatefulWidget {
   State<ReservasPage> createState() => _ReservasPageState();
 }
 
-class _Espaco {
-  const _Espaco(this.nome, this.descricao, this.horario, this.icone);
-  final String nome;
-  final String descricao;
-  final String horario;
-  final IconData icone;
-}
-
 class _ReservasPageState extends State<ReservasPage> {
   static const _azul = Color(0xFF204CAB);
-  static const _espacos = [
-    _Espaco('Churrasqueira', 'Até 20 pessoas · Área com churrasqueira', 'Das 10h às 22h', Icons.local_fire_department_outlined),
-    _Espaco('Salão de festas', 'Até 50 pessoas · Cozinha de apoio', 'Das 9h às 22h', Icons.celebration_outlined),
-    _Espaco('Quadra poliesportiva', 'Até 12 pessoas · Uso por hora', 'Das 8h às 22h', Icons.sports_volleyball_outlined),
-  ];
+
+  static IconData _iconeDe(TipoEspaco tipo) => switch (tipo) {
+    TipoEspaco.churrasqueira => Icons.local_fire_department_outlined,
+    TipoEspaco.salaoDeFestas => Icons.celebration_outlined,
+    TipoEspaco.quadra => Icons.sports_volleyball_outlined,
+  };
 
   final _store = AppStore.instance;
-  List<ReservaItem> get _reservas => _store.reservas;
+  List<Reserva> get _reservas => _store.reservas;
+  List<Espaco> get _espacos => _store.espacos;
 
-  Future<void> _consultar(_Espaco espaco) async {
+  Future<void> _consultar(Espaco espaco) async {
     final agora = _store.agora;
     final dia = await showDatePicker(
       context: context,
@@ -43,14 +37,11 @@ class _ReservasPageState extends State<ReservasPage> {
     if (inicio == null || !mounted) return;
     final fim = await showTimePicker(context: context, initialTime: TimeOfDay(hour: (inicio.hour + 2).clamp(0, 23), minute: inicio.minute), helpText: 'Horário de término');
     if (fim == null || !mounted) return;
-    final minInicio = inicio.hour * 60 + inicio.minute;
-    final minFim = fim.hour * 60 + fim.minute;
-    final abre = espaco.nome == 'Churrasqueira' ? 10 : espaco.nome == 'Salão de festas' ? 9 : 8;
-    if (minInicio < abre * 60 || minFim > 22 * 60 || minFim <= minInicio) {
+    if (!espaco.aceitaIntervalo(inicio, fim)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Escolha um intervalo válido: ${espaco.horario.toLowerCase()}.')));
       return;
     }
-    final nova = ReservaItem(espaco.nome, dia, inicio, fim);
+    final nova = Reserva(espaco.nome, dia, inicio, fim);
     final impedimento = _store.validarReserva(nova);
     if (impedimento != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(impedimento)));
@@ -58,7 +49,7 @@ class _ReservasPageState extends State<ReservasPage> {
     }
     final confirmar = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: const Text('Solicitar reserva'),
-      content: Text('${espaco.nome}\n${formatarData(dia)} · ${formatarHora(inicio)} às ${formatarHora(fim)}\n\nReserva de demonstração: a disponibilidade real ainda não é consultada.'),
+      content: Text('${espaco.nome}\n${formatarData(dia)} · ${formatarIntervalo(inicio, fim)}\n\nReserva de demonstração: a disponibilidade real ainda não é consultada.'),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Voltar')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirmar'))],
     ));
     if (confirmar == true && mounted) {
@@ -78,7 +69,7 @@ class _ReservasPageState extends State<ReservasPage> {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.event_available_outlined, color: _azul),
           title: Text(r.espaco),
-          subtitle: Text('${formatarData(r.data)} · ${formatarHora(r.inicio)} às ${formatarHora(r.fim)}'),
+          subtitle: Text('${formatarData(r.data)} · ${formatarIntervalo(r.inicio, r.fim)}'),
           trailing: IconButton(tooltip: 'Cancelar reserva local', icon: const Icon(Icons.delete_outline), onPressed: () {_store.cancelarReserva(r); Navigator.pop(context); _minhasReservas();}),
         )),
       ]),
@@ -112,7 +103,7 @@ class _ReservasPageState extends State<ReservasPage> {
         else Row(children: [
           Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)), child: Column(children: [Text(formatarDia(proxima.data), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: _azul)), Text('${mesAbreviado(proxima.data)}/${proxima.data.year}', style: AppText.caption)])),
           const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(proxima.espaco, style: AppText.cardTitle), Text(formatarData(proxima.data), style: AppText.caption), Text('${formatarHora(proxima.inicio)} às ${formatarHora(proxima.fim)}', style: AppText.caption)])),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(proxima.espaco, style: AppText.cardTitle), Text(formatarData(proxima.data), style: AppText.caption), Text(formatarIntervalo(proxima.inicio, proxima.fim), style: AppText.caption)])),
         ]),
         const SizedBox(height: 12),
         SizedBox(width: double.infinity, child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _azul), onPressed: proxima == null ? () => _consultar(_espacos.first) : _minhasReservas, child: Text(proxima == null ? 'Consultar espaços' : 'Ver detalhes da reserva'))),
@@ -125,7 +116,7 @@ class _ReservasPageState extends State<ReservasPage> {
       ..._espacos.map((espaco) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Container(
         padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white, border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(16)),
         child: Column(children: [
-          Row(children: [Container(width: 42, height: 42, decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(12)), child: Icon(espaco.icone, color: _azul)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(espaco.nome, style: AppText.cardTitle), Text(espaco.descricao, style: AppText.caption)]))]),
+          Row(children: [Container(width: 42, height: 42, decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(12)), child: Icon(_iconeDe(espaco.tipo), color: _azul)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(espaco.nome, style: AppText.cardTitle), Text(espaco.descricao, style: AppText.caption)]))]),
           const SizedBox(height: 10),
           Row(children: [Expanded(child: Text(espaco.horario, style: AppText.caption)), Flexible(child: TextButton(onPressed: () => _consultar(espaco), child: const Text('Consultar datas ›')))]),
         ]),

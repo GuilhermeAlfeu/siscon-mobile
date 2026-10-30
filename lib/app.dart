@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'package:siscon_mobile/core/navigation/app_router.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
 import 'package:siscon_mobile/shell/main_shell.dart';
 
@@ -21,6 +22,7 @@ class SisconApp extends StatelessWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       home: const MainShell(),
+      onGenerateRoute: AppRouter.gerarRota,
     );
   }
 }

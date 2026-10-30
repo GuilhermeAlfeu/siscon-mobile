@@ -1,24 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:siscon_mobile/data/mock_data.dart';
-import 'package:siscon_mobile/data/models.dart';
+import 'package:siscon_mobile/data/models/models.dart';
+import 'package:siscon_mobile/data/repositories/siscon_repository.dart';
 
-class ReservaItem {
-  ReservaItem(this.espaco, this.data, this.inicio, this.fim);
-  final String espaco;
-  final DateTime data;
-  final TimeOfDay inicio, fim;
-
-  DateTime get inicioEm => _em(inicio);
-  DateTime get fimEm => _em(fim);
-  DateTime _em(TimeOfDay hora) => DateTime(data.year, data.month, data.day, hora.hour, hora.minute);
-}
-
-class Registro {
-  Registro(this.titulo, this.detalhe, this.status, {this.extra = ''});
-  final String titulo, detalhe, extra;
-  String status;
-}
+export 'package:siscon_mobile/data/models/models.dart';
 
 /// Estado demonstrativo em memória: não substitui uma API ou banco de dados.
 class AppStore extends ChangeNotifier {
@@ -29,48 +14,90 @@ class AppStore extends ChangeNotifier {
   DateTime Function() relogio = DateTime.now;
   DateTime get agora => relogio();
 
-  String nome = MockData.usuario.nome;
-  String iniciais = MockData.usuario.iniciais;
+  Usuario usuario = const Usuario(
+    nome: '',
+    iniciais: '',
+    condominio: '',
+    unidade: '',
+  );
   String telefone = '';
   String email = '';
-  final reservas = <ReservaItem>[];
-  final encomendas = <Registro>[
-    Registro('Encomenda na portaria', 'Recebida hoje · Portaria', 'Pendente'),
-    Registro('Pacote retirado', 'Retirado anteriormente', 'Retirada'),
-  ];
-  final visitantes = <Registro>[];
-  final manutencoes = <Registro>[
-    Registro('Iluminação da garagem', 'Solicitação #1042 (exemplo demonstrativo).', 'Em atendimento', extra: 'Elétrica'),
-  ];
-  final mensagens = <String>['Olá! Este é um canal demonstrativo de contato com a administração.'];
-  final preferencias = <String, bool>{'Avisos': true, 'Reservas': true, 'Encomendas': true, 'Financeiro': true};
+  List<Aviso> avisos = [];
+  List<Cobranca> cobrancasEmAberto = [];
+  List<Pagamento> pagamentos = [];
+  List<Espaco> espacos = [];
+  List<Reserva> reservas = [];
+  List<Encomenda> encomendas = [];
+  List<Visitante> visitantes = [];
+  List<Solicitacao> solicitacoes = [];
+  List<Mensagem> mensagens = [];
+  Map<String, bool> preferencias = {};
 
-  Usuario get usuario => Usuario(nome: nome, iniciais: iniciais, condominio: MockData.usuario.condominio, unidade: MockData.usuario.unidade);
+  /// Preenche o estado a partir do repositório, descartando o que havia.
+  Future<void> carregar(SisconRepository repositorio) async {
+    usuario = await repositorio.buscarUsuario();
+    telefone = '';
+    email = '';
+    avisos = [...await repositorio.buscarAvisos()];
+    cobrancasEmAberto = [...await repositorio.buscarCobrancasEmAberto()];
+    pagamentos = [...await repositorio.buscarPagamentos()];
+    espacos = [...await repositorio.buscarEspacos()];
+    reservas = [...await repositorio.buscarReservas()];
+    encomendas = [...await repositorio.buscarEncomendas()];
+    visitantes = [...await repositorio.buscarVisitantes()];
+    solicitacoes = [...await repositorio.buscarSolicitacoes()];
+    mensagens = [...await repositorio.buscarMensagens()];
+    preferencias = {...await repositorio.buscarPreferencias()};
+    notifyListeners();
+  }
+
+  String get nome => usuario.nome;
+  String get iniciais => usuario.iniciais;
   String get primeiroNome => nome.trim().split(RegExp(r'\s+')).first;
+
+  Cobranca? get cobrancaAtual =>
+      cobrancasEmAberto.isEmpty ? null : cobrancasEmAberto.first;
+
+  /// Avisos exibidos na seção "No seu condomínio".
+  List<Aviso> get comunicados => avisos.where((a) => a.resumo != null).toList();
 
   /// [reservas] é mantida em ordem de início: a primeira que ainda não
   /// terminou é a próxima.
-  ReservaItem? get proximaReserva {
+  Reserva? get proximaReserva {
     for (final reserva in reservas) {
       if (reserva.fimEm.isAfter(agora)) return reserva;
     }
     return null;
   }
 
-  Registro? get ultimaSolicitacao => manutencoes.isEmpty ? null : manutencoes.last;
+  Solicitacao? get ultimaSolicitacao =>
+      solicitacoes.isEmpty ? null : solicitacoes.last;
 
-  bool get temAlertas => MockData.avisos.any((a) => a.naoLido(agora)) || encomendas.any((e) => e.status == 'Pendente');
+  bool get temAlertas =>
+      avisos.any((a) => a.naoLido(agora)) ||
+      encomendas.any((e) => e.status == StatusEncomenda.pendente);
 
   /// Mensagem do impedimento, ou null quando a reserva pode ser feita.
-  String? validarReserva(ReservaItem item) {
-    if (item.inicioEm.isBefore(agora)) return 'Escolha uma data e um horário futuros.';
-    final conflito = reservas.any((r) => r.espaco == item.espaco && item.inicioEm.isBefore(r.fimEm) && item.fimEm.isAfter(r.inicioEm));
+  String? validarReserva(Reserva item) {
+    if (item.inicioEm.isBefore(agora)) {
+      return 'Escolha uma data e um horário futuros.';
+    }
+    final conflito = reservas.any(
+      (r) =>
+          r.espaco == item.espaco &&
+          item.inicioEm.isBefore(r.fimEm) &&
+          item.fimEm.isAfter(r.inicioEm),
+    );
     return conflito ? 'Já existe uma reserva local nesse horário.' : null;
   }
 
   void atualizarPerfil(String novoNome, String novoTelefone, String novoEmail) {
-    if (novoNome != nome) iniciais = _iniciaisDe(novoNome);
-    nome = novoNome;
+    usuario = Usuario(
+      nome: novoNome,
+      iniciais: novoNome == nome ? iniciais : _iniciaisDe(novoNome),
+      condominio: usuario.condominio,
+      unidade: usuario.unidade,
+    );
     telefone = novoTelefone;
     email = novoEmail;
     notifyListeners();
@@ -78,23 +105,53 @@ class AppStore extends ChangeNotifier {
 
   String _iniciaisDe(String nomeCompleto) {
     final partes = nomeCompleto.trim().split(RegExp(r'\s+'));
-    final letras = partes.length == 1 ? [partes.first] : [partes.first, partes.last];
+    final letras = partes.length == 1
+        ? [partes.first]
+        : [partes.first, partes.last];
     return letras.map((p) => p.characters.first.toUpperCase()).join();
   }
 
-  void adicionarReserva(ReservaItem item) {
+  void adicionarReserva(Reserva item) {
     reservas
       ..add(item)
       ..sort((a, b) => a.inicioEm.compareTo(b.inicioEm));
     notifyListeners();
   }
 
-  void cancelarReserva(ReservaItem item) {reservas.remove(item); notifyListeners();}
-  void adicionarVisitante(Registro item) {visitantes.add(item); notifyListeners();}
-  void adicionarManutencao(Registro item) {manutencoes.add(item); notifyListeners();}
-  void atualizarStatus(Registro item, String status) {item.status = status; notifyListeners();}
-  void enviarMensagem(String texto) {mensagens.add(texto); notifyListeners();}
-  void alternarPreferencia(String chave, bool valor) {preferencias[chave] = valor; notifyListeners();}
+  void cancelarReserva(Reserva item) {
+    reservas.remove(item);
+    notifyListeners();
+  }
+
+  void marcarRetirada(Encomenda item) {
+    item.status = StatusEncomenda.retirada;
+    notifyListeners();
+  }
+
+  void adicionarVisitante(Visitante item) {
+    visitantes.add(item);
+    notifyListeners();
+  }
+
+  void revogarVisitante(Visitante item) {
+    item.status = StatusVisitante.revogado;
+    notifyListeners();
+  }
+
+  void adicionarSolicitacao(Solicitacao item) {
+    solicitacoes.add(item);
+    notifyListeners();
+  }
+
+  void enviarMensagem(String texto) {
+    mensagens.add(Mensagem(texto: texto));
+    notifyListeners();
+  }
+
+  void alternarPreferencia(String chave, bool valor) {
+    preferencias[chave] = valor;
+    notifyListeners();
+  }
 
   /// Recalcula o que depende da hora (ao voltar para o app, por exemplo).
   void atualizarHorario() => notifyListeners();

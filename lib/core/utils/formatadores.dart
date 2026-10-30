@@ -73,6 +73,19 @@ String momentoDaPublicacao(DateTime publicadoEm, DateTime agora) {
   };
 }
 
+/// 14:00 às 16:00
+String formatarIntervalo(TimeOfDay inicio, TimeOfDay fim) =>
+    '${formatarHora(inicio)} às ${formatarHora(fim)}';
+
+/// R$ 1.685,00
+String formatarMoeda(int centavos) {
+  final reais = (centavos ~/ 100).toString().replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+$)'),
+    (_) => '.',
+  );
+  return 'R\$ $reais,${_doisDigitos(centavos % 100)}';
+}
+
 /// Dias de calendário entre duas datas, ignorando o horário.
 int diasEntre(DateTime inicio, DateTime fim) {
   final de = DateTime.utc(inicio.year, inicio.month, inicio.day);

@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
 import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/app_store.dart';
-import 'package:siscon_mobile/data/mock_data.dart';
-import 'package:siscon_mobile/data/models.dart';
+import 'package:siscon_mobile/shared/visual/categoria_aviso_visual.dart';
 import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
 
 const _tituloDaLista = TextStyle(
@@ -25,8 +24,9 @@ class _AvisosPageState extends State<AvisosPage> {
 
   @override
   Widget build(BuildContext context) {
-    final agora = AppStore.instance.agora;
-    final todos = MockData.avisos;
+    final store = AppStore.instance;
+    final agora = store.agora;
+    final todos = store.avisos;
     final naoLidos = todos.where((a) => a.naoLido(agora)).toList();
     final exibidos = _somenteNaoLidos ? naoLidos : todos;
     final proximos = exibidos.where((a) => !a.encerrado(agora)).toList()
@@ -179,13 +179,13 @@ class _AvisoCard extends StatelessWidget {
     final destaque = aviso.destaque && !aviso.encerrado(agora);
 
     return Material(
-      color: destaque ? aviso.corSoft : AppColors.surface,
+      color: destaque ? aviso.categoria.corSoft : AppColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
           color: destaque
-              ? aviso.cor.withValues(alpha: 0.3)
+              ? aviso.categoria.cor.withValues(alpha: 0.3)
               : AppColors.border,
         ),
       ),
@@ -196,7 +196,7 @@ class _AvisoCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Faixa colorida da categoria
-              Container(width: 6, color: aviso.cor),
+              Container(width: 6, color: aviso.categoria.cor),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -213,16 +213,16 @@ class _AvisoCard extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: destaque
                                   ? Colors.white
-                                  : aviso.corSoft,
+                                  : aviso.categoria.corSoft,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              aviso.categoria,
+                              aviso.categoria.rotulo,
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.6,
-                                color: aviso.cor,
+                                color: aviso.categoria.cor,
                               ),
                             ),
                           ),
@@ -238,7 +238,7 @@ class _AvisoCard extends StatelessWidget {
                           DateBox(
                             month: mesAbreviado(aviso.data),
                             day: formatarDia(aviso.data),
-                            color: aviso.cor,
+                            color: aviso.categoria.cor,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -265,7 +265,11 @@ class _AvisoCard extends StatelessWidget {
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Icon(aviso.localIcon, size: 16, color: aviso.cor),
+                          Icon(
+                            aviso.categoria.iconeDoLocal,
+                            size: 16,
+                            color: aviso.categoria.cor,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(

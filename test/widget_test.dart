@@ -6,6 +6,8 @@ import 'package:siscon_mobile/app.dart';
 import 'helpers.dart';
 
 void main() {
+  carregarDadosAntesDeCadaTeste();
+
   testWidgets('Abre na tela Início e navega para Finanças', (tester) async {
     usarTela(tester, telaAlta);
     fixarHorario(DateTime(2026, 10, 30, 9));

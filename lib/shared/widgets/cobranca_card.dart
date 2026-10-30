@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
 import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/app_store.dart';
-import 'package:siscon_mobile/data/models.dart';
 import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
 
 /// Cartão em degradê com a cobrança em aberto.
@@ -90,7 +89,7 @@ class CobrancaCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    cobranca.valor,
+                    formatarMoeda(cobranca.valorCentavos),
                     style: const TextStyle(
                       fontSize: 36,
                       fontWeight: FontWeight.w800,
@@ -159,7 +158,7 @@ class CobrancaCard extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              item.valor,
+                              formatarMoeda(item.valorCentavos),
                               style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,

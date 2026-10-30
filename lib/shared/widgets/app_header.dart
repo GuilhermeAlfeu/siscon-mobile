@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:siscon_mobile/core/theme/app_theme.dart';
-import 'package:siscon_mobile/data/models.dart';
+import 'package:siscon_mobile/data/models/models.dart';
 import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
 
 /// Cabeçalho em degradê: condomínio, unidade e iniciais do morador.

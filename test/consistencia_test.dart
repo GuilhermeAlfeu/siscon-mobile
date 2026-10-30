@@ -19,6 +19,8 @@ Future<void> _tocarAba(WidgetTester tester, String aba) async {
 }
 
 void main() {
+  carregarDadosAntesDeCadaTeste();
+
   final store = AppStore.instance;
 
   group('Localização', () {
@@ -61,7 +63,10 @@ void main() {
 
       await escolherHoje12As14(tester);
 
-      expect(find.textContaining('30/10/2026 · 12:00 às 14:00'), findsOneWidget);
+      expect(
+        find.textContaining('30/10/2026 · 12:00 às 14:00'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('recusa horário que já passou', (tester) async {
@@ -70,7 +75,10 @@ void main() {
 
       await escolherHoje12As14(tester);
 
-      expect(find.text('Escolha uma data e um horário futuros.'), findsOneWidget);
+      expect(
+        find.text('Escolha uma data e um horário futuros.'),
+        findsOneWidget,
+      );
       expect(find.text('Solicitar reserva'), findsNothing);
     });
   });

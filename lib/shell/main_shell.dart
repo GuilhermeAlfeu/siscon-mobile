@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:siscon_mobile/core/navigation/app_routes.dart';
 import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/app_store.dart';
 import 'package:siscon_mobile/features/avisos/avisos_page.dart';
@@ -60,7 +61,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     : null,
                 subtitulo: 'Seu condomínio, mais perto de você.',
                 temAlertas: _store.temAlertas,
-                onNotificacoes: () => abrirNotificacoes(context),
+                onNotificacoes: () =>
+                    Navigator.pushNamed(context, AppRoutes.notificacoes),
               ),
               Expanded(
                 child: IndexedStack(

@@ -1,0 +1,183 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'package:siscon_mobile/core/theme/app_theme.dart';
+import 'package:siscon_mobile/data/models.dart';
+import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
+
+/// Cabeçalho em degradê: condomínio, unidade e iniciais do morador.
+/// Se [saudacao] for informada (aba Início), mostra também a saudação e o sino.
+class SisconHeader extends StatelessWidget {
+  const SisconHeader({
+    super.key,
+    required this.usuario,
+    this.saudacao,
+    this.subtitulo,
+  });
+
+  final Usuario usuario;
+  final String? saudacao;
+  final String? subtitulo;
+
+  @override
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.of(context).padding.top;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Container(
+        padding: EdgeInsets.fromLTRB(20, topInset + 12, 20, 22),
+        decoration: const BoxDecoration(
+          gradient: AppColors.heroGradient,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+        ),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const CircleIcon(
+                    Icons.apartment_outlined,
+                    size: 42,
+                    color: Colors.white,
+                    background: Color(0x33FFFFFF),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                usuario.condominio,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              Icons.keyboard_arrow_down,
+                              size: 18,
+                              color: Color(0xCCFFFFFF),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          usuario.unidade,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xCCFFFFFF),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 42,
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      usuario.iniciais,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (saudacao != null) ...[
+                const SizedBox(height: 22),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            saudacao!,
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              height: 1.15,
+                            ),
+                          ),
+                          if (subtitulo != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              subtitulo!,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Color(0xE6FFFFFF),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => showSoon(
+                        context,
+                        'Notificações ainda não disponíveis.',
+                      ),
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: const BoxDecoration(
+                          color: Color(0x33FFFFFF),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Icon(
+                              Icons.notifications_none,
+                              size: 22,
+                              color: Colors.white,
+                            ),
+                            Positioned(
+                              top: 10,
+                              right: 12,
+                              child: SizedBox(
+                                width: 9,
+                                height: 9,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: AppColors.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -59,6 +59,12 @@ class MaisPage extends StatelessWidget {
         const Text('Serviços do condomínio', style: AppText.sectionTitle),
         const SizedBox(height: 10),
         MaisMenuItem(
+          icon: Icons.meeting_room_outlined,
+          title: 'Central da Portaria',
+          subtitle: 'Encomendas, visitantes e entregas',
+          onTap: () => abrir(AppRoutes.portaria),
+        ),
+        MaisMenuItem(
           icon: Icons.inventory_2_outlined,
           title: 'Encomendas',
           subtitle: 'Acompanhe suas entregas',

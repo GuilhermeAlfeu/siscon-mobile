@@ -44,7 +44,10 @@ void main() {
       expect(find.text('Retirada'), findsOneWidget);
       expect(find.text('30/10/2026 às 09:00'), findsOneWidget);
       expect(find.text('Registrar retirada'), findsNothing);
-      expect(store.alertas.any((a) => a.tipo == TipoAlerta.encomenda), isFalse);
+      expect(
+        store.alertas.any((a) => a.titulo == 'Encomenda retirada'),
+        isTrue,
+      );
     });
 
     testWidgets('voltar na confirmação não registra', (tester) async {
@@ -62,7 +65,7 @@ void main() {
     testWidgets('alerta abre a encomenda', (tester) async {
       await abrirRota(tester, AppRoutes.notificacoes);
 
-      await tester.tap(find.text('Aguardando retirada'));
+      await tester.tap(find.text('Nova encomenda recebida'));
       await tester.pumpAndSettle();
 
       expect(find.text('Local de retirada'), findsOneWidget);

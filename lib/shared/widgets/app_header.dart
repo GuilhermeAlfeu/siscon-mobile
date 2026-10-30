@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:siscon_mobile/core/navigation/app_routes.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
 import 'package:siscon_mobile/data/models/models.dart';
+import 'package:siscon_mobile/shared/widgets/avatar_usuario.dart';
+import 'package:siscon_mobile/shared/widgets/painel_da_unidade.dart';
 import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
 
 /// Cabeçalho em degradê: condomínio, unidade e iniciais do morador.
@@ -11,6 +14,7 @@ class SisconHeader extends StatelessWidget {
   const SisconHeader({
     super.key,
     required this.usuario,
+    this.foto,
     this.saudacao,
     this.subtitulo,
     this.temAlertas = false,
@@ -18,6 +22,7 @@ class SisconHeader extends StatelessWidget {
   });
 
   final Usuario usuario;
+  final Uint8List? foto;
   final String? saudacao;
   final String? subtitulo;
 
@@ -54,55 +59,55 @@ class SisconHeader extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                usuario.condominio,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => mostrarPainelDaUnidade(context, usuario),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  usuario.condominio,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const Icon(
-                              Icons.keyboard_arrow_down,
-                              size: 18,
+                              const Icon(
+                                Icons.keyboard_arrow_down,
+                                size: 18,
+                                color: Color(0xCCFFFFFF),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            usuario.unidade,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
                               color: Color(0xCCFFFFFF),
                             ),
-                          ],
-                        ),
-                        Text(
-                          usuario.unidade,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xCCFFFFFF),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Container(
-                    width: 42,
-                    height: 42,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      usuario.iniciais,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
+                  Semantics(
+                    button: true,
+                    label: 'Abrir Meu Perfil',
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () =>
+                          Navigator.pushNamed(context, AppRoutes.perfil),
+                      child: AvatarUsuario(
+                        iniciais: usuario.iniciais,
+                        foto: foto,
                       ),
                     ),
                   ),

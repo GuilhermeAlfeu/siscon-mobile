@@ -7,8 +7,18 @@ abstract final class MockData {
   static const usuario = Usuario(
     nome: 'Ana',
     iniciais: 'AC',
-    condominio: 'Jardim das Oliveiras',
-    unidade: 'Bloco B · Apto 204',
+    unidades: [
+      Unidade(
+        condominio: 'Jardim das Oliveiras',
+        bloco: 'Bloco B',
+        apartamento: 'Apto 204',
+      ),
+    ],
+  );
+
+  /// Configuração demonstrativa; o morador não pode alterá-la.
+  static const regrasDeRecebimento = RegrasDeRecebimento(
+    modalidade: ModalidadeDeRecebimento.ambas,
   );
 
   static final cobrancasEmAberto = [
@@ -163,6 +173,7 @@ abstract final class MockData {
     'Avisos': true,
     'Reservas': true,
     'Encomendas': true,
+    'Entregas': true,
     'Financeiro': true,
   };
 }

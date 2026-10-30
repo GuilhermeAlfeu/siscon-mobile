@@ -11,6 +11,7 @@ class NotificacoesPage extends StatelessWidget {
   IconData _icone(TipoAlerta tipo) => switch (tipo) {
     TipoAlerta.aviso => Icons.campaign_outlined,
     TipoAlerta.encomenda => Icons.inventory_2_outlined,
+    TipoAlerta.entrega => Icons.delivery_dining_outlined,
     TipoAlerta.financeiro => Icons.account_balance_wallet_outlined,
   };
 
@@ -18,8 +19,10 @@ class NotificacoesPage extends StatelessWidget {
     final rota = switch (alerta.tipo) {
       TipoAlerta.aviso => AppRoutes.avisoDetalhe,
       TipoAlerta.encomenda => AppRoutes.encomendaDetalhe,
+      TipoAlerta.entrega => AppRoutes.entregaDetalhe,
       TipoAlerta.financeiro => AppRoutes.cobrancaDetalhe,
     };
+    AppStore.instance.marcarAlertaVisto(alerta);
     Navigator.pushNamed(context, rota, arguments: alerta.itemId);
   }
 

@@ -16,6 +16,9 @@ import 'package:siscon_mobile/features/mais/notificacoes/notificacoes_page.dart'
 import 'package:siscon_mobile/features/mais/perfil/perfil_page.dart';
 import 'package:siscon_mobile/features/mais/visitantes/visitante_detalhe_page.dart';
 import 'package:siscon_mobile/features/mais/visitantes/visitantes_page.dart';
+import 'package:siscon_mobile/features/portaria/central_portaria_page.dart';
+import 'package:siscon_mobile/features/portaria/entrega_detalhe_page.dart';
+import 'package:siscon_mobile/features/portaria/nova_entrega_page.dart';
 import 'package:siscon_mobile/shared/widgets/sub_page.dart';
 
 /// Monta a tela de cada rota dentro de uma [SubPage].
@@ -30,12 +33,15 @@ abstract final class AppRouter {
     AppRoutes.notificacoes: ('Notificações', NotificacoesPage()),
     AppRoutes.configuracoes: ('Configurações', ConfiguracoesPage()),
     AppRoutes.ajuda: ('Ajuda e suporte', AjudaPage()),
+    AppRoutes.portaria: ('Central da Portaria', CentralPortariaPage()),
+    AppRoutes.novaEntrega: ('Nova entrega', NovaEntregaPage()),
   };
 
   static (String, Widget)? _detalhe(String? rota, String id) {
     return switch (rota) {
       AppRoutes.avisoDetalhe => ('Aviso', AvisoDetalhePage(id: id)),
       AppRoutes.encomendaDetalhe => ('Encomenda', EncomendaDetalhePage(id: id)),
+      AppRoutes.entregaDetalhe => ('Entrega', EntregaDetalhePage(id: id)),
       AppRoutes.visitanteDetalhe => ('Visitante', VisitanteDetalhePage(id: id)),
       AppRoutes.solicitacaoDetalhe => (
         'Solicitação',

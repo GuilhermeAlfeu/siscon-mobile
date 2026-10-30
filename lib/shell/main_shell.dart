@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:siscon_mobile/core/navigation/app_routes.dart';
@@ -20,6 +22,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   final _store = AppStore.instance;
+  late final Timer _relogio;
   int _index = 0;
 
   void _go(int index) => setState(() => _index = index);
@@ -28,10 +31,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Mantém validade de códigos e expirações atualizadas com o app aberto.
+    _relogio = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _store.atualizarHorario(),
+    );
   }
 
   @override
   void dispose() {
+    _relogio.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -56,6 +65,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             children: [
               SisconHeader(
                 usuario: _store.usuario,
+                foto: _store.fotoPerfil,
                 saudacao: _index == 0
                     ? '${saudacaoPara(_store.agora)}, ${_store.primeiroNome}.'
                     : null,

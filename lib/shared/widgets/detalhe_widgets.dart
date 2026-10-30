@@ -41,6 +41,32 @@ class FaixaDemonstrativa extends StatelessWidget {
   }
 }
 
+/// Área separada para simular ações que pertencem à portaria.
+class PainelDeSimulacao extends StatelessWidget {
+  const PainelDeSimulacao({
+    super.key,
+    required this.explicacao,
+    required this.acoes,
+  });
+
+  final String explicacao;
+  final List<Widget> acoes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Simulação de demonstração', style: AppText.sectionTitle),
+        const SizedBox(height: 8),
+        FaixaDemonstrativa(explicacao),
+        const SizedBox(height: 8),
+        ...acoes,
+      ],
+    );
+  }
+}
+
 /// Par rótulo e valor das telas de detalhes.
 class LinhaDeDetalhe extends StatelessWidget {
   const LinhaDeDetalhe(this.rotulo, this.valor, {super.key});

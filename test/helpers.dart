@@ -1,12 +1,33 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:siscon_mobile/data/app_store.dart';
+import 'package:siscon_mobile/core/services/foto_perfil_storage.dart';
+import 'package:siscon_mobile/core/services/servicos.dart';
 import 'package:siscon_mobile/data/repositories/mock_siscon_repository.dart';
+
+/// Substitui o armazenamento real nos testes.
+class FotoEmMemoria implements FotoPerfilStorage {
+  Uint8List? bytes;
+
+  @override
+  Future<Uint8List?> carregar() async => bytes;
+
+  @override
+  Future<void> remover() async => bytes = null;
+
+  @override
+  Future<void> salvar(Uint8List novos) async => bytes = novos;
+}
 
 /// Devolve o store ao estado inicial antes de cada teste.
 void carregarDadosAntesDeCadaTeste() {
-  setUp(() => AppStore.instance.carregar(MockSisconRepository()));
+  setUp(() {
+    Servicos.fotoPerfil = FotoEmMemoria();
+    return AppStore.instance.carregar(MockSisconRepository());
+  });
 }
 
 /// Fixa o relógio até o final do teste.

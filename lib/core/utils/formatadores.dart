@@ -82,6 +82,14 @@ String prazoDeVencimento(int dias) => switch (dias) {
   _ => 'Faltam $dias dias para o vencimento',
 };
 
+/// 09:30
+String formatarHoraDe(DateTime momento) =>
+    formatarHora(TimeOfDay.fromDateTime(momento));
+
+/// 28/10/2026 às 09:30
+String formatarDataEHora(DateTime momento) =>
+    '${formatarData(momento)} às ${formatarHoraDe(momento)}';
+
 /// 14:00 às 16:00
 String formatarIntervalo(TimeOfDay inicio, TimeOfDay fim) =>
     '${formatarHora(inicio)} às ${formatarHora(fim)}';

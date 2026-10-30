@@ -1,26 +1,29 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
+import 'package:siscon_mobile/core/services/servicos.dart';
 import 'package:siscon_mobile/core/utils/formatadores.dart';
+import 'package:siscon_mobile/data/estado/estado_de_entregas.dart';
 import 'package:siscon_mobile/data/models/models.dart';
 import 'package:siscon_mobile/data/repositories/siscon_repository.dart';
 
 export 'package:siscon_mobile/data/models/models.dart';
 
 /// Estado demonstrativo em memória: não substitui uma API ou banco de dados.
-class AppStore extends ChangeNotifier {
+class AppStore extends ChangeNotifier with EstadoDeEntregas {
   static final AppStore instance = AppStore._();
   AppStore._();
 
   /// Fonte da hora atual; os testes substituem para fixar o momento.
   DateTime Function() relogio = DateTime.now;
+  @override
   DateTime get agora => relogio();
 
-  Usuario usuario = const Usuario(
-    nome: '',
-    iniciais: '',
-    condominio: '',
-    unidade: '',
-  );
+  Usuario usuario = const Usuario(nome: '', iniciais: '', unidades: []);
+
+  /// Foto de perfil: fonte única para o cabeçalho e para Meu Perfil.
+  Uint8List? fotoPerfil;
   String telefone = '';
   String email = '';
   List<Aviso> avisos = [];
@@ -36,6 +39,9 @@ class AppStore extends ChangeNotifier {
 
   /// Leitura feita pelo morador, por id do aviso; true = não lido.
   final _leituras = <String, bool>{};
+
+  /// Chaves dos alertas dispensáveis que o morador já viu.
+  final _alertasVistos = <String>{};
   var _ultimoId = 0;
   static const _diasDeAlertaDeVencimento = 7;
 
@@ -50,11 +56,22 @@ class AppStore extends ChangeNotifier {
     espacos = [...await repositorio.buscarEspacos()];
     reservas = [...await repositorio.buscarReservas()];
     encomendas = [...await repositorio.buscarEncomendas()];
+    entregas = [...await repositorio.buscarEntregas()];
+    regrasDeRecebimento = await repositorio.buscarRegrasDeRecebimento();
+    fotoPerfil = await Servicos.fotoPerfil.carregar();
     visitantes = [...await repositorio.buscarVisitantes()];
     solicitacoes = [...await repositorio.buscarSolicitacoes()];
     mensagens = [...await repositorio.buscarMensagens()];
     preferencias = {...await repositorio.buscarPreferencias()};
     _leituras.clear();
+    // Retiradas anteriores não são novidade.
+    _alertasVistos
+      ..clear()
+      ..addAll(
+        encomendas
+            .where((e) => e.status == StatusEncomenda.retirada)
+            .map((e) => 'encomenda:${e.id}:retirada'),
+      );
     notifyListeners();
   }
 
@@ -99,24 +116,23 @@ class AppStore extends ChangeNotifier {
     if (preferencias['Avisos'] ?? true)
       for (final aviso in avisos.where(avisoNaoLido))
         Alerta(
+          chave: 'aviso:${aviso.id}',
           tipo: TipoAlerta.aviso,
           titulo: aviso.titulo,
           detalhe: 'Aviso não lido',
           itemId: aviso.id,
         ),
     if (preferencias['Encomendas'] ?? true)
-      for (final encomenda in encomendas)
-        if (encomenda.status == StatusEncomenda.pendente)
-          Alerta(
-            tipo: TipoAlerta.encomenda,
-            titulo: encomenda.titulo,
-            detalhe: 'Aguardando retirada',
-            itemId: encomenda.id,
-          ),
+      for (final encomenda in encomendas) ?_alertaDaEncomenda(encomenda),
+    if (preferencias['Entregas'] ?? true)
+      for (final entrega in entregas)
+        if (!_alertasVistos.contains(alertaDaEntrega(entrega).chave))
+          alertaDaEntrega(entrega),
     if (preferencias['Financeiro'] ?? true)
       for (final cobranca in cobrancasEmAberto)
         if (cobranca.diasParaVencer(agora) <= _diasDeAlertaDeVencimento)
           Alerta(
+            chave: 'cobranca:${cobranca.id}',
             tipo: TipoAlerta.financeiro,
             titulo: cobranca.titulo,
             detalhe: prazoDeVencimento(cobranca.diasParaVencer(agora)),
@@ -124,7 +140,61 @@ class AppStore extends ChangeNotifier {
           ),
   ];
 
+  /// Cada encomenda tem um único alerta por vez: nova, aguardando ou retirada.
+  Alerta? _alertaDaEncomenda(Encomenda encomenda) {
+    Alerta alerta(String evento, String titulo, {bool dispensavel = true}) =>
+        Alerta(
+          chave: 'encomenda:${encomenda.id}:$evento',
+          tipo: TipoAlerta.encomenda,
+          titulo: titulo,
+          detalhe: encomenda.titulo,
+          itemId: encomenda.id,
+          dispensavel: dispensavel,
+        );
+
+    if (encomenda.status == StatusEncomenda.retirada) {
+      final retirada = alerta('retirada', 'Encomenda retirada');
+      return _alertasVistos.contains(retirada.chave) ? null : retirada;
+    }
+    final nova = alerta('nova', 'Nova encomenda recebida');
+    return _alertasVistos.contains(nova.chave)
+        ? alerta('aguardando', 'Aguardando retirada', dispensavel: false)
+        : nova;
+  }
+
   bool get temAlertas => alertas.isNotEmpty;
+
+  void marcarAlertaVisto(Alerta alerta) {
+    if (!alerta.dispensavel) return;
+    _alertasVistos.add(alerta.chave);
+    notifyListeners();
+  }
+
+  /// Demonstração: uma encomenda real só seria registrada pela portaria.
+  void simularNovaEncomenda() {
+    encomendas.add(
+      Encomenda(
+        id: novoId('encomenda'),
+        titulo: 'Encomenda de demonstração',
+        local: 'Portaria',
+        recebidaEm: agora,
+        status: StatusEncomenda.pendente,
+      ),
+    );
+    notifyListeners();
+  }
+
+  Future<void> salvarFotoPerfil(Uint8List bytes) async {
+    await Servicos.fotoPerfil.salvar(bytes);
+    fotoPerfil = bytes;
+    notifyListeners();
+  }
+
+  Future<void> removerFotoPerfil() async {
+    await Servicos.fotoPerfil.remover();
+    fotoPerfil = null;
+    notifyListeners();
+  }
 
   T? _porId<T>(List<T> itens, String Function(T) idDe, String id) {
     for (final item in itens) {
@@ -151,8 +221,7 @@ class AppStore extends ChangeNotifier {
     usuario = Usuario(
       nome: novoNome,
       iniciais: novoNome == nome ? iniciais : _iniciaisDe(novoNome),
-      condominio: usuario.condominio,
-      unidade: usuario.unidade,
+      unidades: usuario.unidades,
     );
     telefone = novoTelefone;
     email = novoEmail;
@@ -213,6 +282,7 @@ class AppStore extends ChangeNotifier {
   }
 
   /// Id local dos itens criados no app, único dentro da sessão.
+  @override
   String novoId(String prefixo) => '$prefixo-local-${++_ultimoId}';
 
   Solicitacao? solicitacaoPorId(String id) =>

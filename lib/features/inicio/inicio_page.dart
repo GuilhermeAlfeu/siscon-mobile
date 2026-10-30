@@ -61,7 +61,7 @@ class InicioPage extends StatelessWidget {
               label: 'Portaria',
               color: AppColors.success,
               soft: AppColors.successSoft,
-              onTap: () => _abrirPortaria(context),
+              onTap: () => Navigator.pushNamed(context, AppRoutes.portaria),
             ),
           ],
         ),
@@ -198,50 +198,6 @@ class InicioPage extends StatelessWidget {
 
         const HelpFooter(),
       ],
-    );
-  }
-
-  void _abrirPortaria(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheet) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Portaria', style: AppText.sectionTitle),
-              const SizedBox(height: 8),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(
-                  Icons.inventory_2_outlined,
-                  color: AppColors.primary,
-                ),
-                title: const Text('Encomendas'),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  Navigator.pushNamed(context, AppRoutes.encomendas);
-                },
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(
-                  Icons.people_outline,
-                  color: AppColors.primary,
-                ),
-                title: const Text('Visitantes'),
-                onTap: () {
-                  Navigator.pop(sheet);
-                  Navigator.pushNamed(context, AppRoutes.visitantes);
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

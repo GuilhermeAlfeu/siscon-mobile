@@ -3,7 +3,9 @@ library;
 
 export 'alerta.dart';
 export 'aviso.dart';
+export 'entrega.dart';
 export 'financeiro.dart';
+export 'perfil_de_acesso.dart';
 export 'reserva.dart';
 export 'servicos.dart';
 export 'usuario.dart';

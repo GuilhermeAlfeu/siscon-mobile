@@ -15,9 +15,19 @@ class _RepositorioDeTeste implements SisconRepository {
   Future<Usuario> buscarUsuario() async => const Usuario(
     nome: 'Carla Dias',
     iniciais: 'CD',
-    condominio: 'Outro',
-    unidade: 'Casa 1',
+    unidades: [
+      Unidade(condominio: 'Outro', bloco: 'Bloco 1', apartamento: 'Casa 1'),
+    ],
   );
+
+  @override
+  Future<List<Entrega>> buscarEntregas() async => [];
+
+  @override
+  Future<RegrasDeRecebimento> buscarRegrasDeRecebimento() async =>
+      const RegrasDeRecebimento(
+        modalidade: ModalidadeDeRecebimento.somentePortaria,
+      );
 
   @override
   Future<List<Aviso>> buscarAvisos() async => [];

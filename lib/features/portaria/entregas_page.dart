@@ -17,10 +17,13 @@ class EntregasPage extends StatelessWidget {
     return AnimatedBuilder(
       animation: store,
       builder: (context, _) {
-        final agora = store.agora;
         final recentes = store.entregas.reversed.toList();
-        final aguardadas = recentes.where((e) => e.aguardada(agora)).toList();
-        final historico = recentes.where((e) => !e.aguardada(agora)).toList();
+        final aguardando = recentes.where(
+          (e) => e.status == StatusEntrega.aguardando,
+        );
+        final historico = recentes.where(
+          (e) => e.status != StatusEntrega.aguardando,
+        );
 
         return ListView(
           padding: const EdgeInsets.all(20),
@@ -33,21 +36,21 @@ class EntregasPage extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             const FaixaDemonstrativa(
-              'Entrega Segura de demonstração: a portaria não recebe estes dados.',
+              'Registro de demonstração: a portaria ainda não recebe estes dados.',
             ),
             const SizedBox(height: 14),
             if (store.entregas.isEmpty)
-              const ListaVazia('Nenhuma entrega cadastrada nesta sessão.'),
-            if (aguardadas.isNotEmpty) ...[
-              const Text('Entregas aguardadas', style: AppText.sectionTitle),
+              const ListaVazia('Nenhuma entrega registrada nesta sessão.'),
+            if (aguardando.isNotEmpty) ...[
+              const Text('Aguardando', style: AppText.sectionTitle),
               const SizedBox(height: 10),
-              ...aguardadas.map((e) => _EntregaItem(e, agora)),
+              ...aguardando.map(_EntregaItem.new),
             ],
             if (historico.isNotEmpty) ...[
               const SizedBox(height: 8),
               const Text('Histórico', style: AppText.sectionTitle),
               const SizedBox(height: 10),
-              ...historico.map((e) => _EntregaItem(e, agora)),
+              ...historico.map(_EntregaItem.new),
             ],
           ],
         );
@@ -56,11 +59,11 @@ class EntregasPage extends StatelessWidget {
   }
 }
 
+/// Listas não mostram o código, nem sinalizam o seu valor.
 class _EntregaItem extends StatelessWidget {
-  const _EntregaItem(this.entrega, this.agora);
+  const _EntregaItem(this.entrega);
 
   final Entrega entrega;
-  final DateTime agora;
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +76,7 @@ class _EntregaItem extends StatelessWidget {
         ),
         title: Text(entrega.titulo),
         subtitle: Text(
-          '${entrega.statusEm(agora).rotulo} · ${formatarDataEHora(entrega.criadaEm)}',
+          '${entrega.status.rotulo} · ${formatarDataEHora(entrega.criadaEm)}',
         ),
         trailing: const Icon(Icons.chevron_right, color: AppColors.textMuted),
         onTap: () => Navigator.pushNamed(

@@ -11,6 +11,7 @@ void main() {
   final store = AppStore.instance;
   carregarDadosAntesDeCadaTeste();
 
+  const codigo = 'AB12-99';
   final inicio = DateTime(2026, 10, 30, 9);
 
   Future<void> abrirApp(WidgetTester tester, {Size tela = telaAlta}) async {
@@ -20,13 +21,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> abrirRota(
+  Future<void> irPara(
     WidgetTester tester,
     String rota, {
     Object? argumento,
-    Size tela = telaAlta,
   }) async {
-    await abrirApp(tester, tela: tela);
     Navigator.pushNamed(
       tester.element(find.byType(NavigationBar)),
       rota,
@@ -42,10 +41,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Entrega cadastrar() => store.cadastrarEntrega(
-    tipo: TipoEntrega.farmacia,
-    local: LocalDeRecebimento.portaria,
-    estabelecimento: 'Drogaria',
+  Entrega registrar() => store.registrarEntrega(
+    tipo: TipoEntrega.comida,
+    codigo: codigo,
+    observacao: 'Tocar o interfone',
   )!;
 
   group('Central da Portaria', () {
@@ -77,7 +76,8 @@ void main() {
     testWidgets('navega entre as três abas e reutiliza as telas', (
       tester,
     ) async {
-      await abrirRota(tester, AppRoutes.portaria);
+      await abrirApp(tester);
+      await irPara(tester, AppRoutes.portaria);
       expect(find.text('Suas entregas'), findsOneWidget);
       expect(find.text('Encomenda na portaria'), findsOneWidget);
 
@@ -95,80 +95,147 @@ void main() {
     });
 
     testWidgets('encomendas retiradas ficam no histórico', (tester) async {
-      await abrirRota(tester, AppRoutes.encomendas);
+      await abrirApp(tester);
+      await irPara(tester, AppRoutes.encomendas);
 
       expect(find.text('Histórico'), findsOneWidget);
       expect(find.text('Pacote retirado'), findsOneWidget);
     });
   });
 
-  group('Fluxo da Entrega Segura', () {
-    testWidgets('cadastro mostra o código, a validade e o aviso', (
-      tester,
-    ) async {
-      await abrirRota(tester, AppRoutes.novaEntrega);
-
-      await tester.enterText(find.byType(TextField).at(0), 'Mercadinho');
-      await tester.enterText(find.byType(TextField).at(1), 'Tocar o interfone');
-      await tester.tap(find.text('Cadastrar entrega'));
-      await tester.pumpAndSettle();
-
-      final entrega = store.entregas.single;
-      expect(find.text(entrega.codigo.valor), findsOneWidget);
-      expect(find.text('Válido até 30/10/2026 às 10:00'), findsOneWidget);
-      expect(find.textContaining('não libera a entrada'), findsOneWidget);
-      expect(find.text('Tocar o interfone'), findsOneWidget);
-    });
-
-    testWidgets('formulário só oferece os locais permitidos', (tester) async {
+  group('Registro de entrega', () {
+    testWidgets('formulário não pede local nem unidade', (tester) async {
       await abrirApp(tester);
-      store.regrasDeRecebimento = const RegrasDeRecebimento(
-        modalidade: ModalidadeDeRecebimento.somentePortaria,
-      );
-      Navigator.pushNamed(
-        tester.element(find.byType(NavigationBar)),
-        AppRoutes.novaEntrega,
-      );
-      await tester.pumpAndSettle();
+      await irPara(tester, AppRoutes.novaEntrega);
 
-      await tester.tap(find.text('Na portaria'));
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('mediante autorização, '), findsNothing);
-      expect(find.textContaining('Na porta do apartamento'), findsNothing);
+      expect(find.text('Local de recebimento'), findsNothing);
+      expect(
+        find.text('Jardim das Oliveiras · Bloco B · Apto 204'),
+        findsOneWidget,
+      );
+      expect(find.byType(TextField), findsNWidgets(3));
     });
 
-    testWidgets('morador só vê simulação separada e identificada', (
+    testWidgets('oferece comida, mercado, farmácia e outros', (tester) async {
+      await abrirApp(tester);
+      await irPara(tester, AppRoutes.novaEntrega);
+
+      await tester.tap(find.text('Comida'));
+      await tester.pumpAndSettle();
+
+      for (final tipo in TipoEntrega.values) {
+        expect(find.text(tipo.rotulo), findsWidgets);
+      }
+      await tester.tap(find.text('Farmácia').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Registrar entrega'));
+      await tester.pumpAndSettle();
+
+      expect(store.entregas.single.tipo, TipoEntrega.farmacia);
+    });
+
+    testWidgets('registrar volta à lista como Aguardando, sem o código', (
       tester,
     ) async {
       await abrirApp(tester);
-      final entrega = cadastrar();
-      Navigator.pushNamed(
-        tester.element(find.byType(NavigationBar)),
-        AppRoutes.entregaDetalhe,
-        arguments: entrega.id,
-      );
+      await irPara(tester, AppRoutes.portaria);
+      await abrirAba(tester, 'Entregas');
+      await tester.tap(find.text('Nova entrega'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Simulação de demonstração'), findsOneWidget);
-      await tester.tap(find.text('Simular: Entregador chegou'));
+      await tester.enterText(find.byType(TextField).at(1), codigo);
+      await tester.tap(find.text('Registrar entrega'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Entregador chegou (simulação)'), findsOneWidget);
-      expect(find.text('Cancelar entrega'), findsNothing);
+      expect(find.text('Aguardando'), findsOneWidget);
+      expect(find.text('Comida'), findsOneWidget);
+      expect(find.textContaining(codigo), findsNothing);
+      expect(store.entregas.single.temCodigo, isTrue);
     });
 
-    testWidgets('cancelar pede confirmação e invalida o código', (
+    testWidgets('campo de código aceita letras e números', (tester) async {
+      await abrirApp(tester);
+      await irPara(tester, AppRoutes.novaEntrega);
+
+      await tester.enterText(find.byType(TextField).at(1), 'Ab 12!');
+      await tester.tap(find.text('Registrar entrega'));
+      await tester.pumpAndSettle();
+
+      expect(store.entregas.single.codigoPara(PerfilDeAcesso.morador), 'Ab12');
+    });
+
+    testWidgets('lista separa aguardando e histórico', (tester) async {
+      await abrirApp(tester);
+      registrar();
+      store.cancelarEntrega(registrar());
+      await irPara(tester, AppRoutes.portaria);
+
+      await abrirAba(tester, 'Entregas');
+
+      expect(find.text('Aguardando'), findsOneWidget);
+      expect(find.text('Histórico'), findsOneWidget);
+      expect(find.textContaining('Cancelada ·'), findsOneWidget);
+    });
+  });
+
+  group('Detalhe da entrega', () {
+    Future<Entrega> abrirDetalhe(WidgetTester tester) async {
+      await abrirApp(tester);
+      final entrega = registrar();
+      await irPara(tester, AppRoutes.entregaDetalhe, argumento: entrega.id);
+      return entrega;
+    }
+
+    testWidgets('código fica oculto até uma ação explícita', (tester) async {
+      await abrirDetalhe(tester);
+      expect(find.text(codigo), findsNothing);
+      expect(find.text('••••••'), findsOneWidget);
+
+      await tester.tap(find.text('Mostrar código'));
+      await tester.pumpAndSettle();
+      expect(find.text(codigo), findsOneWidget);
+
+      await tester.tap(find.text('Ocultar código'));
+      await tester.pumpAndSettle();
+      expect(find.text(codigo), findsNothing);
+    });
+
+    testWidgets('mostrar o código não muda o status', (tester) async {
+      final entrega = await abrirDetalhe(tester);
+
+      await tester.tap(find.text('Mostrar código'));
+      await tester.pumpAndSettle();
+
+      expect(entrega.status, StatusEntrega.aguardando);
+    });
+
+    testWidgets('não existe ação para confirmar o recebimento', (tester) async {
+      await abrirDetalhe(tester);
+
+      expect(find.textContaining('Simular'), findsNothing);
+      expect(find.textContaining('Confirmar'), findsNothing);
+      expect(find.text('Simulação de demonstração'), findsNothing);
+    });
+
+    testWidgets('remover código pede confirmação e mantém o registro', (
       tester,
     ) async {
-      await abrirApp(tester);
-      final entrega = cadastrar();
-      Navigator.pushNamed(
-        tester.element(find.byType(NavigationBar)),
-        AppRoutes.entregaDetalhe,
-        arguments: entrega.id,
-      );
+      final entrega = await abrirDetalhe(tester);
+
+      await tester.tap(find.text('Remover código'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Remover'));
+      await tester.pumpAndSettle();
+
+      expect(entrega.temCodigo, isFalse);
+      expect(find.text('Código do aplicativo'), findsNothing);
+      expect(find.text('Aguardando'), findsOneWidget);
+    });
+
+    testWidgets('cancelar pede confirmação e atualiza o status', (
+      tester,
+    ) async {
+      await abrirDetalhe(tester);
 
       await tester.tap(find.text('Cancelar entrega'));
       await tester.pumpAndSettle();
@@ -176,58 +243,24 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Cancelada'), findsOneWidget);
-      expect(find.text('Código cancelado'), findsOneWidget);
+      expect(find.text('Cancelar entrega'), findsNothing);
+      expect(find.text('Código do aplicativo'), findsNothing);
     });
 
-    testWidgets('expirada oferece novo código na tela', (tester) async {
+    testWidgets('id inexistente mostra item não encontrado', (tester) async {
       await abrirApp(tester);
-      final entrega = cadastrar();
-      final anterior = entrega.codigo.valor;
-      Navigator.pushNamed(
-        tester.element(find.byType(NavigationBar)),
-        AppRoutes.entregaDetalhe,
-        arguments: entrega.id,
-      );
-      await tester.pumpAndSettle();
+      await irPara(tester, AppRoutes.entregaDetalhe, argumento: 'inexistente');
 
-      store.relogio = () => inicio.add(const Duration(minutes: 61));
-      store.atualizarHorario();
-      await tester.pumpAndSettle();
-      expect(find.text('Expirada'), findsOneWidget);
-
-      await tester.tap(find.text('Gerar novo código'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Aguardando entrega'), findsOneWidget);
-      expect(find.text(anterior), findsNothing);
-      expect(find.text(entrega.codigo.valor), findsOneWidget);
-    });
-
-    testWidgets('lista separa aguardadas e histórico', (tester) async {
-      await abrirApp(tester);
-      cadastrar();
-      store.cancelarEntrega(cadastrar());
-      Navigator.pushNamed(
-        tester.element(find.byType(NavigationBar)),
-        AppRoutes.portaria,
-      );
-      await tester.pumpAndSettle();
-
-      await abrirAba(tester, 'Entregas');
-
-      expect(find.text('Entregas aguardadas'), findsOneWidget);
-      expect(find.text('Histórico'), findsOneWidget);
-      expect(find.textContaining('Cancelada ·'), findsOneWidget);
+      expect(find.text('Item não encontrado.'), findsOneWidget);
     });
   });
 
   group('Alertas', () {
-    bool sinoAtivo() => store.temAlertas;
-
     testWidgets('encomenda nova vira aguardando depois de vista', (
       tester,
     ) async {
-      await abrirRota(tester, AppRoutes.notificacoes);
+      await abrirApp(tester);
+      await irPara(tester, AppRoutes.notificacoes);
       expect(find.text('Nova encomenda recebida'), findsOneWidget);
 
       await tester.tap(find.text('Nova encomenda recebida'));
@@ -242,7 +275,8 @@ void main() {
     testWidgets('retirada gera um alerta que some ao ser visto', (
       tester,
     ) async {
-      await abrirRota(tester, AppRoutes.notificacoes);
+      await abrirApp(tester);
+      await irPara(tester, AppRoutes.notificacoes);
       store.marcarRetirada(store.encomendas.first);
       await tester.pumpAndSettle();
 
@@ -258,7 +292,8 @@ void main() {
     });
 
     testWidgets('simular encomenda aparece nos alertas', (tester) async {
-      await abrirRota(tester, AppRoutes.encomendas);
+      await abrirApp(tester);
+      await irPara(tester, AppRoutes.encomendas);
 
       await tester.tap(find.text('Simular nova encomenda'));
       await tester.pumpAndSettle();
@@ -269,99 +304,17 @@ void main() {
       );
     });
 
-    test('cada estado da entrega gera um único alerta', () {
-      fixarHorario(inicio);
-      final entrega = cadastrar();
-      List<Alerta> daEntrega() =>
-          store.alertas.where((a) => a.itemId == entrega.id).toList();
-
-      expect(daEntrega().single.titulo, 'Entrega cadastrada');
-      expect(daEntrega().single.demonstrativo, isFalse);
-
-      for (final (status, titulo) in [
-        (StatusEntrega.entregadorChegou, 'Entregador chegou (demonstração)'),
-        (
-          StatusEntrega.recebidaNaPortaria,
-          'Pedido recebido na portaria (demonstração)',
-        ),
-        (
-          StatusEntrega.entregueAoMorador,
-          'Pedido entregue ao morador (demonstração)',
-        ),
-      ]) {
-        store.simularStatusDaPortaria(entrega, status);
-        expect(daEntrega().single.titulo, titulo);
-        expect(daEntrega().single.demonstrativo, isTrue);
-      }
-    });
-
-    test('cancelada e expirada têm alerta próprio', () {
-      fixarHorario(inicio);
-      final cancelada = cadastrar();
-      final expirada = cadastrar();
-      store.cancelarEntrega(cancelada);
-
-      fixarHorario(inicio.add(const Duration(minutes: 60)));
-
-      String titulo(Entrega e) =>
-          store.alertas.singleWhere((a) => a.itemId == e.id).titulo;
-      expect(titulo(cancelada), 'Entrega cancelada');
-      expect(titulo(expirada), 'Entrega expirada');
-    });
-
-    test('alerta visto não volta e o sino acompanha', () {
-      fixarHorario(inicio);
-      store.alternarPreferencia('Avisos', false);
-      store.alternarPreferencia('Encomendas', false);
-      store.alternarPreferencia('Financeiro', false);
-      expect(sinoAtivo(), isFalse);
-
-      final entrega = cadastrar();
-      expect(sinoAtivo(), isTrue);
-
-      store.marcarAlertaVisto(store.alertas.single);
-      expect(sinoAtivo(), isFalse);
-
-      store.simularStatusDaPortaria(entrega, StatusEntrega.entregadorChegou);
-      expect(sinoAtivo(), isTrue);
-    });
-
-    test('novo código recria o alerta da entrega', () {
-      fixarHorario(inicio);
-      store.alternarPreferencia('Encomendas', false);
-      final entrega = cadastrar();
-      store.marcarAlertaVisto(
-        store.alertas.singleWhere((a) => a.itemId == entrega.id),
-      );
-
-      fixarHorario(inicio.add(const Duration(minutes: 61)));
-      store.renovarCodigo(entrega);
-
-      expect(store.alertas.where((a) => a.itemId == entrega.id), hasLength(1));
-    });
-
-    test('preferência de entregas desliga esses alertas', () {
-      fixarHorario(inicio);
-      cadastrar();
-
-      store.alternarPreferencia('Entregas', false);
-
-      expect(store.alertas.any((a) => a.tipo == TipoAlerta.entrega), isFalse);
-    });
-
-    testWidgets('alerta abre a entrega', (tester) async {
+    testWidgets('alerta abre a entrega e não mostra o código', (tester) async {
       await abrirApp(tester);
-      cadastrar();
-      Navigator.pushNamed(
-        tester.element(find.byType(NavigationBar)),
-        AppRoutes.notificacoes,
-      );
-      await tester.pumpAndSettle();
+      registrar();
+      await irPara(tester, AppRoutes.notificacoes);
+      expect(find.textContaining(codigo), findsNothing);
 
       await tester.tap(find.text('Entrega cadastrada'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Código de identificação'), findsOneWidget);
+      expect(find.text('Código do aplicativo'), findsOneWidget);
+      expect(find.text(codigo), findsNothing);
     });
   });
 
@@ -370,7 +323,8 @@ void main() {
       final tela = Size(largura, 640);
 
       testWidgets('Central e formulário em $largura px', (tester) async {
-        await abrirRota(tester, AppRoutes.portaria, tela: tela);
+        await abrirApp(tester, tela: tela);
+        await irPara(tester, AppRoutes.portaria);
         await abrirAba(tester, 'Visitantes');
         await abrirAba(tester, 'Entregas');
         expect(tester.takeException(), isNull);
@@ -381,12 +335,20 @@ void main() {
 
         // A tela pequena precisa rolar até o botão.
         await tester.scrollUntilVisible(
-          find.text('Cadastrar entrega'),
+          find.text('Registrar entrega'),
           200,
           scrollable: find.byType(Scrollable).first,
         );
-        await tester.tap(find.text('Cadastrar entrega'));
+        await tester.tap(find.text('Registrar entrega'));
         await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('detalhe da entrega em $largura px', (tester) async {
+        await abrirApp(tester, tela: tela);
+        final entrega = registrar();
+        await irPara(tester, AppRoutes.entregaDetalhe, argumento: entrega.id);
+
         expect(tester.takeException(), isNull);
       });
 

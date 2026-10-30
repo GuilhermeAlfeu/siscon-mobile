@@ -20,6 +20,7 @@ class AppStore extends ChangeNotifier with EstadoDeEntregas {
   @override
   DateTime get agora => relogio();
 
+  @override
   Usuario usuario = const Usuario(nome: '', iniciais: '', unidades: []);
 
   /// Foto de perfil: fonte única para o cabeçalho e para Meu Perfil.

@@ -88,13 +88,15 @@ class CobrancaCard extends StatelessWidget {
                         color: Color(0xCCFFFFFF),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        detalhado
-                            ? cobranca.vencimentoLongo
-                            : cobranca.vencimentoCurto,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xE6FFFFFF),
+                      Flexible(
+                        child: Text(
+                          detalhado
+                              ? cobranca.vencimentoLongo
+                              : cobranca.vencimentoCurto,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xE6FFFFFF),
+                          ),
                         ),
                       ),
                     ],

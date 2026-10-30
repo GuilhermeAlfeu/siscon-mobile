@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
 import 'package:siscon_mobile/data/app_store.dart';
 import 'package:siscon_mobile/data/mock_data.dart';
+import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
 
 final _store = AppStore.instance;
 
@@ -47,7 +48,7 @@ class _Panel extends StatelessWidget {
   const _Panel({required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => Container(margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)), child: child);
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 10), child: SisconCard(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: child));
 }
 
 class _Menu extends StatelessWidget {
@@ -112,21 +113,36 @@ class _EncomendasPage extends StatelessWidget {
 class _VisitantesPage extends StatefulWidget {const _VisitantesPage(); @override State<_VisitantesPage> createState() => _VisitantesPageState();}
 class _VisitantesPageState extends State<_VisitantesPage> {
   Future<void> adicionar() async {
-    final nome = TextEditingController(); final documento = TextEditingController(); DateTime dia = DateTime.now();
-    final resultado = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, atualizar) => AlertDialog(title: const Text('Novo visitante'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: nome, decoration: _decoracao('Nome do visitante')), const SizedBox(height: 12), TextField(controller: documento, decoration: _decoracao('Documento (opcional)')), const SizedBox(height: 12), OutlinedButton.icon(onPressed: () async {final escolhido = await showDatePicker(context: ctx, initialDate: dia, firstDate: DateUtils.dateOnly(DateTime.now()), lastDate: DateTime.now().add(const Duration(days: 180))); if (escolhido != null) atualizar(() => dia = escolhido);}, icon: const Icon(Icons.calendar_today_outlined), label: Text(_formatar(dia)))])), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')), FilledButton(onPressed: () {if (nome.text.trim().isEmpty) {ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Informe o nome do visitante.'))); return;} Navigator.pop(ctx, true);}, child: const Text('Autorizar'))])));
-    if (resultado == true) _store.adicionarVisitante(Registro(nome.text.trim(), 'Visita em ${_formatar(dia)}', 'Autorizado', extra: documento.text.trim()));
-    nome.dispose(); documento.dispose();
+    final novo = await showDialog<Registro>(context: context, builder: (_) => const _NovoVisitanteDialog());
+    if (novo != null) _store.adicionarVisitante(novo);
   }
   @override Widget build(BuildContext context) => AnimatedBuilder(animation: _store, builder: (context, _) => ListView(padding: const EdgeInsets.all(20), children: [FilledButton.icon(onPressed: adicionar, icon: const Icon(Icons.person_add_alt_1), label: const Text('Novo visitante')), const SizedBox(height: 14), if (_store.visitantes.isEmpty) _listaVazia('Nenhuma autorização cadastrada nesta sessão.'), ..._store.visitantes.map((item) => _Panel(child: ListTile(title: Text(item.titulo), subtitle: Text('${item.detalhe} · ${item.status}'), trailing: item.status == 'Autorizado' ? TextButton(onPressed: () => _store.atualizarStatus(item, 'Revogado'), child: const Text('Revogar')) : const Icon(Icons.block_outlined))))]));
+}
+
+/// O diálogo é dono dos controllers: eles só são descartados depois da
+/// animação de saída, quando os campos já saíram da árvore.
+class _NovoVisitanteDialog extends StatefulWidget {const _NovoVisitanteDialog(); @override State<_NovoVisitanteDialog> createState() => _NovoVisitanteDialogState();}
+class _NovoVisitanteDialogState extends State<_NovoVisitanteDialog> {
+  final nome = TextEditingController();
+  final documento = TextEditingController();
+  DateTime dia = DateTime.now();
+  @override void dispose() {nome.dispose(); documento.dispose(); super.dispose();}
+  Future<void> escolherDia() async {
+    final escolhido = await showDatePicker(context: context, initialDate: dia, firstDate: DateUtils.dateOnly(DateTime.now()), lastDate: DateTime.now().add(const Duration(days: 180)));
+    if (escolhido != null && mounted) setState(() => dia = escolhido);
+  }
+  void autorizar() {
+    if (nome.text.trim().isEmpty) {ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Informe o nome do visitante.'))); return;}
+    Navigator.pop(context, Registro(nome.text.trim(), 'Visita em ${_formatar(dia)}', 'Autorizado', extra: documento.text.trim()));
+  }
+  @override Widget build(BuildContext context) => AlertDialog(title: const Text('Novo visitante'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: nome, decoration: _decoracao('Nome do visitante')), const SizedBox(height: 12), TextField(controller: documento, decoration: _decoracao('Documento (opcional)')), const SizedBox(height: 12), OutlinedButton.icon(onPressed: escolherDia, icon: const Icon(Icons.calendar_today_outlined), label: Text(_formatar(dia)))])), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')), FilledButton(onPressed: autorizar, child: const Text('Autorizar'))]);
 }
 
 class _ManutencaoPage extends StatefulWidget {const _ManutencaoPage(); @override State<_ManutencaoPage> createState() => _ManutencaoPageState();}
 class _ManutencaoPageState extends State<_ManutencaoPage> {
   Future<void> adicionar() async {
-    final titulo = TextEditingController(); final descricao = TextEditingController(); String categoria = 'Elétrica';
-    final resultado = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, atualizar) => AlertDialog(title: const Text('Nova solicitação'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [DropdownButtonFormField<String>(initialValue: categoria, decoration: _decoracao('Categoria'), items: ['Elétrica', 'Hidráulica', 'Limpeza', 'Estrutura', 'Outros'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => atualizar(() => categoria = v ?? categoria)), const SizedBox(height: 12), TextField(controller: titulo, decoration: _decoracao('Local ou assunto')), const SizedBox(height: 12), TextField(controller: descricao, maxLines: 3, decoration: _decoracao('Descrição'))])), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')), FilledButton(onPressed: () {if (titulo.text.trim().isEmpty || descricao.text.trim().isEmpty) {ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Preencha assunto e descrição.'))); return;} Navigator.pop(ctx, true);}, child: const Text('Enviar'))])));
-    if (resultado == true) _store.adicionarManutencao(Registro(titulo.text.trim(), descricao.text.trim(), 'Aberta', extra: categoria));
-    titulo.dispose(); descricao.dispose();
+    final nova = await showDialog<Registro>(context: context, builder: (_) => const _NovaManutencaoDialog());
+    if (nova != null) _store.adicionarManutencao(nova);
   }
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -169,6 +185,19 @@ class _ManutencaoPageState extends State<_ManutencaoPage> {
       ],
     ),
   );
+}
+
+class _NovaManutencaoDialog extends StatefulWidget {const _NovaManutencaoDialog(); @override State<_NovaManutencaoDialog> createState() => _NovaManutencaoDialogState();}
+class _NovaManutencaoDialogState extends State<_NovaManutencaoDialog> {
+  final titulo = TextEditingController();
+  final descricao = TextEditingController();
+  String categoria = 'Elétrica';
+  @override void dispose() {titulo.dispose(); descricao.dispose(); super.dispose();}
+  void enviar() {
+    if (titulo.text.trim().isEmpty || descricao.text.trim().isEmpty) {ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Preencha assunto e descrição.'))); return;}
+    Navigator.pop(context, Registro(titulo.text.trim(), descricao.text.trim(), 'Aberta', extra: categoria));
+  }
+  @override Widget build(BuildContext context) => AlertDialog(title: const Text('Nova solicitação'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [DropdownButtonFormField<String>(initialValue: categoria, decoration: _decoracao('Categoria'), items: ['Elétrica', 'Hidráulica', 'Limpeza', 'Estrutura', 'Outros'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => categoria = v ?? categoria)), const SizedBox(height: 12), TextField(controller: titulo, decoration: _decoracao('Local ou assunto')), const SizedBox(height: 12), TextField(controller: descricao, maxLines: 3, decoration: _decoracao('Descrição'))])), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')), FilledButton(onPressed: enviar, child: const Text('Enviar'))]);
 }
 
 class _ChatPage extends StatefulWidget {const _ChatPage(); @override State<_ChatPage> createState() => _ChatPageState();}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:siscon_mobile/core/navigation/app_routes.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
 import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/app_store.dart';
@@ -27,7 +28,7 @@ class _AvisosPageState extends State<AvisosPage> {
     final store = AppStore.instance;
     final agora = store.agora;
     final todos = store.avisos;
-    final naoLidos = todos.where((a) => a.naoLido(agora)).toList();
+    final naoLidos = todos.where(store.avisoNaoLido).toList();
     final exibidos = _somenteNaoLidos ? naoLidos : todos;
     final proximos = exibidos.where((a) => !a.encerrado(agora)).toList()
       ..sort((a, b) => a.data.compareTo(b.data));
@@ -94,7 +95,7 @@ class _AvisosPageState extends State<AvisosPage> {
             padding: const EdgeInsets.symmetric(vertical: 32),
             child: Center(
               child: Text(
-                _somenteNaoLidos
+                _somenteNaoLidos && exibidos.isEmpty
                     ? 'Nenhum aviso não lido.'
                     : 'Nenhum acontecimento próximo.',
                 style: AppText.body,
@@ -190,7 +191,11 @@ class _AvisoCard extends StatelessWidget {
         ),
       ),
       child: InkWell(
-        onTap: () => showSoon(context),
+        onTap: () => Navigator.pushNamed(
+          context,
+          AppRoutes.avisoDetalhe,
+          arguments: aviso.id,
+        ),
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -227,7 +232,8 @@ class _AvisoCard extends StatelessWidget {
                             ),
                           ),
                           const Spacer(),
-                          if (aviso.naoLido(agora)) const NewDot(),
+                          if (AppStore.instance.avisoNaoLido(aviso))
+                            const NewDot(),
                         ],
                       ),
                       const SizedBox(height: 10),

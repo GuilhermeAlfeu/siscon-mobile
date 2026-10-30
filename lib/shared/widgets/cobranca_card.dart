@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:siscon_mobile/core/navigation/app_routes.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
 import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/app_store.dart';
@@ -16,14 +17,6 @@ class CobrancaCard extends StatelessWidget {
 
   final Cobranca cobranca;
   final bool detalhado;
-
-  String _prazo(int dias) => switch (dias) {
-    0 => 'Vence hoje',
-    1 => 'Falta 1 dia para o vencimento',
-    -1 => 'Vencida há 1 dia',
-    < 0 => 'Vencida há ${-dias} dias',
-    _ => 'Faltam $dias dias para o vencimento',
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +126,7 @@ class CobrancaCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    _prazo(dias),
+                    prazoDeVencimento(dias),
                     style: const TextStyle(
                       fontSize: 12,
                       color: Color(0xCCFFFFFF),
@@ -171,10 +164,14 @@ class CobrancaCard extends StatelessWidget {
                   ],
                   const SizedBox(height: 16),
                   PrimaryButton(
-                    label: 'Ver boleto e pagar',
-                    icon: Icons.qr_code_scanner,
+                    label: 'Ver detalhes da cobrança',
+                    icon: Icons.receipt_long_outlined,
                     color: AppColors.accent,
-                    onPressed: () => showSoon(context),
+                    onPressed: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.cobrancaDetalhe,
+                      arguments: cobranca.id,
+                    ),
                   ),
                 ],
               ),

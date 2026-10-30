@@ -13,6 +13,7 @@ abstract final class MockData {
 
   static final cobrancasEmAberto = [
     Cobranca(
+      id: 'cobranca-2026-11',
       titulo: 'Condomínio · Novembro',
       vencimento: DateTime(2026, 11, 5),
       cicloDias: 30,
@@ -29,16 +30,19 @@ abstract final class MockData {
 
   static final pagamentos = [
     Pagamento(
+      id: 'pagamento-2026-10',
       referencia: DateTime(2026, 10),
       pagoEm: DateTime(2026, 10, 3),
       valorCentavos: 68500,
     ),
     Pagamento(
+      id: 'pagamento-2026-09',
       referencia: DateTime(2026, 9),
       pagoEm: DateTime(2026, 9, 4),
       valorCentavos: 67250,
     ),
     Pagamento(
+      id: 'pagamento-2026-08',
       referencia: DateTime(2026, 8),
       pagoEm: DateTime(2026, 8, 5),
       valorCentavos: 67800,
@@ -47,6 +51,7 @@ abstract final class MockData {
 
   static final avisos = [
     Aviso(
+      id: 'aviso-limpeza',
       categoria: CategoriaAviso.manutencao,
       titulo: 'Limpeza da caixa d\'água',
       data: DateTime(2026, 10, 28),
@@ -59,6 +64,7 @@ abstract final class MockData {
       destaque: true,
     ),
     Aviso(
+      id: 'aviso-assembleia',
       categoria: CategoriaAviso.reuniao,
       titulo: 'Assembleia de moradores',
       data: DateTime(2026, 10, 29),
@@ -70,6 +76,7 @@ abstract final class MockData {
       publicadoEm: DateTime(2026, 10, 26, 8, 30),
     ),
     Aviso(
+      id: 'aviso-jardins',
       categoria: CategoriaAviso.areasComuns,
       titulo: 'Cuidado com os jardins',
       data: DateTime(2026, 10, 31),
@@ -106,22 +113,40 @@ abstract final class MockData {
 
   static List<Encomenda> get encomendas => [
     Encomenda(
+      id: 'encomenda-1',
       titulo: 'Encomenda na portaria',
-      detalhe: 'Recebida hoje · Portaria',
+      local: 'Portaria',
+      recebidaEm: DateTime(2026, 10, 29, 14, 20),
       status: StatusEncomenda.pendente,
     ),
     Encomenda(
+      id: 'encomenda-2',
       titulo: 'Pacote retirado',
-      detalhe: 'Retirado anteriormente',
+      local: 'Portaria',
+      recebidaEm: DateTime(2026, 10, 20, 10, 5),
+      retiradaEm: DateTime(2026, 10, 20, 18, 40),
       status: StatusEncomenda.retirada,
     ),
   ];
 
   static List<Solicitacao> get solicitacoes => [
     Solicitacao(
+      id: 'solicitacao-1042',
       titulo: 'Iluminação da garagem',
+      local: 'Garagem',
       descricao: 'Solicitação #1042 (exemplo demonstrativo).',
       categoria: 'Elétrica',
+      criadaEm: DateTime(2026, 10, 22, 9, 15),
+      historico: [
+        EventoSolicitacao(
+          data: DateTime(2026, 10, 22, 9, 15),
+          descricao: 'Solicitação registrada (exemplo)',
+        ),
+        EventoSolicitacao(
+          data: DateTime(2026, 10, 23, 11),
+          descricao: 'Em atendimento (exemplo)',
+        ),
+      ],
       status: StatusSolicitacao.emAtendimento,
     ),
   ];

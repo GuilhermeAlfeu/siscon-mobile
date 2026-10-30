@@ -9,12 +9,14 @@ class ItemCobranca {
 
 class Cobranca {
   const Cobranca({
+    required this.id,
     required this.titulo,
     required this.vencimento,
     required this.cicloDias,
     required this.itens,
   });
 
+  final String id;
   final String titulo;
   final DateTime vencimento;
 
@@ -32,10 +34,13 @@ class Cobranca {
 
 class Pagamento {
   const Pagamento({
+    required this.id,
     required this.referencia,
     required this.pagoEm,
     required this.valorCentavos,
   });
+
+  final String id;
 
   /// Mês de referência da cobrança paga.
   final DateTime referencia;

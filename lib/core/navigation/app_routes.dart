@@ -10,4 +10,12 @@ abstract final class AppRoutes {
   static const notificacoes = '/mais/notificacoes';
   static const configuracoes = '/mais/configuracoes';
   static const ajuda = '/mais/ajuda';
+
+  // Telas de detalhes: recebem o id do item em `arguments`.
+  static const avisoDetalhe = '/avisos/detalhe';
+  static const encomendaDetalhe = '/mais/encomendas/detalhe';
+  static const visitanteDetalhe = '/mais/visitantes/detalhe';
+  static const solicitacaoDetalhe = '/mais/manutencao/detalhe';
+  static const cobrancaDetalhe = '/financas/cobranca';
+  static const pagamentoDetalhe = '/financas/pagamento';
 }

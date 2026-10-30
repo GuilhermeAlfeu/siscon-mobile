@@ -78,7 +78,11 @@ class InicioPage extends StatelessWidget {
           _ComunicadoTile(
             aviso: comunicados[i],
             agora: store.agora,
-            onTap: () => onNavigate(1),
+            onTap: () => Navigator.pushNamed(
+              context,
+              AppRoutes.avisoDetalhe,
+              arguments: comunicados[i].id,
+            ),
           ),
           if (i < comunicados.length - 1)
             const Padding(
@@ -337,7 +341,7 @@ class _ComunicadoTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (aviso.naoLido(agora)) const NewDot(),
+                    if (AppStore.instance.avisoNaoLido(aviso)) const NewDot(),
                   ],
                 ),
                 const SizedBox(height: 2),

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'package:siscon_mobile/core/navigation/app_routes.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
 import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/app_store.dart';
 import 'package:siscon_mobile/shared/widgets/cobranca_card.dart';
+import 'package:siscon_mobile/shared/widgets/detalhe_widgets.dart';
 import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
 
 class FinancasPage extends StatelessWidget {
@@ -57,7 +59,11 @@ class FinancasPage extends StatelessWidget {
               ),
             ),
             InkWell(
-              onTap: () => showSoon(context),
+              onTap: () => mostrarIntegracaoFutura(
+                context,
+                titulo: 'Filtro por ano',
+                mensagem: 'Consultar outros anos depende da integração com a administradora.',
+              ),
               borderRadius: BorderRadius.circular(20),
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -108,14 +114,19 @@ class FinancasPage extends StatelessWidget {
         const SizedBox(height: 16),
         Center(
           child: TextButton(
-            onPressed: () => showSoon(context),
+            onPressed: () => mostrarIntegracaoFutura(
+              context,
+              titulo: 'Histórico completo',
+              mensagem: 'O histórico completo depende da integração com a administradora.',
+            ),
             child: const Text('Ver todos os pagamentos', style: AppText.link),
           ),
         ),
         const SizedBox(height: 8),
         const Center(
           child: Text(
-            'Toque em um pagamento para ver o comprovante.',
+            'Histórico de exemplo. Toque em um pagamento para ver os detalhes.',
+            textAlign: TextAlign.center,
             style: AppText.caption,
           ),
         ),
@@ -133,7 +144,11 @@ class _PagamentoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => showSoon(context, 'Comprovante ainda não disponível.'),
+      onTap: () => Navigator.pushNamed(
+        context,
+        AppRoutes.pagamentoDetalhe,
+        arguments: pagamento.id,
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(

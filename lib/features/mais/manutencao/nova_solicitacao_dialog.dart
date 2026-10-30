@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:siscon_mobile/data/models/models.dart';
+import 'package:siscon_mobile/data/app_store.dart';
 import 'package:siscon_mobile/features/mais/widgets/mais_widgets.dart';
 
 class NovaSolicitacaoDialog extends StatefulWidget {
@@ -11,30 +11,44 @@ class NovaSolicitacaoDialog extends StatefulWidget {
 }
 
 class _NovaSolicitacaoDialogState extends State<NovaSolicitacaoDialog> {
+  final _local = TextEditingController();
   final _titulo = TextEditingController();
   final _descricao = TextEditingController();
-  String _categoria = 'Elétrica';
+  String _categoria = Solicitacao.categorias.first;
 
   @override
   void dispose() {
+    _local.dispose();
     _titulo.dispose();
     _descricao.dispose();
     super.dispose();
   }
 
   void _enviar() {
-    if (_titulo.text.trim().isEmpty || _descricao.text.trim().isEmpty) {
+    final campos = [_local, _titulo, _descricao];
+    if (campos.any((campo) => campo.text.trim().isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Preencha assunto e descrição.')),
+        const SnackBar(content: Text('Preencha local, assunto e descrição.')),
       );
       return;
     }
+    final store = AppStore.instance;
+    final agora = store.agora;
     Navigator.pop(
       context,
       Solicitacao(
+        id: store.novoId('solicitacao'),
         titulo: _titulo.text.trim(),
+        local: _local.text.trim(),
         descricao: _descricao.text.trim(),
         categoria: _categoria,
+        criadaEm: agora,
+        historico: [
+          EventoSolicitacao(
+            data: agora,
+            descricao: 'Solicitação registrada neste aparelho',
+          ),
+        ],
       ),
     );
   }
@@ -56,9 +70,11 @@ class _NovaSolicitacaoDialogState extends State<NovaSolicitacaoDialog> {
               onChanged: (v) => setState(() => _categoria = v ?? _categoria),
             ),
             const SizedBox(height: 12),
+            TextField(controller: _local, decoration: decoracaoCampo('Local')),
+            const SizedBox(height: 12),
             TextField(
               controller: _titulo,
-              decoration: decoracaoCampo('Local ou assunto'),
+              decoration: decoracaoCampo('Assunto'),
             ),
             const SizedBox(height: 12),
             TextField(

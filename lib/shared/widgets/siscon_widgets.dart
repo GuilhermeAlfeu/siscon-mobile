@@ -293,7 +293,10 @@ class HelpFooter extends StatelessWidget {
           const Divider(height: 1),
           const SizedBox(height: 16),
           InkWell(
-            onTap: () => showSoon(context),
+            onTap: () => showSoon(
+              context,
+              'O contato com a portaria depende de integração futura.',
+            ),
             child: const Padding(
               padding: EdgeInsets.symmetric(vertical: 4, horizontal: 8),
               child: Row(

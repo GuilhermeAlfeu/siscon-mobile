@@ -73,6 +73,15 @@ String momentoDaPublicacao(DateTime publicadoEm, DateTime agora) {
   };
 }
 
+/// Situação do vencimento a partir dos dias que faltam.
+String prazoDeVencimento(int dias) => switch (dias) {
+  0 => 'Vence hoje',
+  1 => 'Falta 1 dia para o vencimento',
+  -1 => 'Vencida há 1 dia',
+  < 0 => 'Vencida há ${-dias} dias',
+  _ => 'Faltam $dias dias para o vencimento',
+};
+
 /// 14:00 às 16:00
 String formatarIntervalo(TimeOfDay inicio, TimeOfDay fim) =>
     '${formatarHora(inicio)} às ${formatarHora(fim)}';

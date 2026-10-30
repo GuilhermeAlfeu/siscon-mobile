@@ -12,6 +12,7 @@ enum CategoriaAviso {
 
 class Aviso {
   const Aviso({
+    required this.id,
     required this.categoria,
     required this.titulo,
     required this.data,
@@ -25,6 +26,7 @@ class Aviso {
     this.destaque = false,
   });
 
+  final String id;
   final CategoriaAviso categoria;
   final String titulo;
   final DateTime data;
@@ -41,5 +43,7 @@ class Aviso {
   final bool destaque;
 
   bool encerrado(DateTime agora) => diasEntre(agora, data) < 0;
+
+  /// Situação inicial; a leitura feita pelo morador fica no `AppStore`.
   bool naoLido(DateTime agora) => novo && !encerrado(agora);
 }

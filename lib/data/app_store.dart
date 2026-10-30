@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/models/models.dart';
 import 'package:siscon_mobile/data/repositories/siscon_repository.dart';
 
@@ -33,6 +34,11 @@ class AppStore extends ChangeNotifier {
   List<Mensagem> mensagens = [];
   Map<String, bool> preferencias = {};
 
+  /// Leitura feita pelo morador, por id do aviso; true = não lido.
+  final _leituras = <String, bool>{};
+  var _ultimoId = 0;
+  static const _diasDeAlertaDeVencimento = 7;
+
   /// Preenche o estado a partir do repositório, descartando o que havia.
   Future<void> carregar(SisconRepository repositorio) async {
     usuario = await repositorio.buscarUsuario();
@@ -48,6 +54,7 @@ class AppStore extends ChangeNotifier {
     solicitacoes = [...await repositorio.buscarSolicitacoes()];
     mensagens = [...await repositorio.buscarMensagens()];
     preferencias = {...await repositorio.buscarPreferencias()};
+    _leituras.clear();
     notifyListeners();
   }
 
@@ -70,12 +77,61 @@ class AppStore extends ChangeNotifier {
     return null;
   }
 
+  Cobranca? cobrancaPorId(String id) =>
+      _porId(cobrancasEmAberto, (c) => c.id, id);
+
+  Pagamento? pagamentoPorId(String id) => _porId(pagamentos, (p) => p.id, id);
+
   Solicitacao? get ultimaSolicitacao =>
       solicitacoes.isEmpty ? null : solicitacoes.last;
 
-  bool get temAlertas =>
-      avisos.any((a) => a.naoLido(agora)) ||
-      encomendas.any((e) => e.status == StatusEncomenda.pendente);
+  Aviso? avisoPorId(String id) => _porId(avisos, (a) => a.id, id);
+
+  bool avisoNaoLido(Aviso aviso) => _leituras[aviso.id] ?? aviso.naoLido(agora);
+
+  void marcarAviso(Aviso aviso, {required bool naoLido}) {
+    _leituras[aviso.id] = naoLido;
+    notifyListeners();
+  }
+
+  /// Central de notificações, respeitando as preferências do morador.
+  List<Alerta> get alertas => [
+    if (preferencias['Avisos'] ?? true)
+      for (final aviso in avisos.where(avisoNaoLido))
+        Alerta(
+          tipo: TipoAlerta.aviso,
+          titulo: aviso.titulo,
+          detalhe: 'Aviso não lido',
+          itemId: aviso.id,
+        ),
+    if (preferencias['Encomendas'] ?? true)
+      for (final encomenda in encomendas)
+        if (encomenda.status == StatusEncomenda.pendente)
+          Alerta(
+            tipo: TipoAlerta.encomenda,
+            titulo: encomenda.titulo,
+            detalhe: 'Aguardando retirada',
+            itemId: encomenda.id,
+          ),
+    if (preferencias['Financeiro'] ?? true)
+      for (final cobranca in cobrancasEmAberto)
+        if (cobranca.diasParaVencer(agora) <= _diasDeAlertaDeVencimento)
+          Alerta(
+            tipo: TipoAlerta.financeiro,
+            titulo: cobranca.titulo,
+            detalhe: prazoDeVencimento(cobranca.diasParaVencer(agora)),
+            itemId: cobranca.id,
+          ),
+  ];
+
+  bool get temAlertas => alertas.isNotEmpty;
+
+  T? _porId<T>(List<T> itens, String Function(T) idDe, String id) {
+    for (final item in itens) {
+      if (idDe(item) == id) return item;
+    }
+    return null;
+  }
 
   /// Mensagem do impedimento, ou null quando a reserva pode ser feita.
   String? validarReserva(Reserva item) {
@@ -119,13 +175,31 @@ class AppStore extends ChangeNotifier {
   }
 
   void cancelarReserva(Reserva item) {
+    if (!item.podeCancelar(agora)) return;
     reservas.remove(item);
     notifyListeners();
   }
 
   void marcarRetirada(Encomenda item) {
-    item.status = StatusEncomenda.retirada;
+    item
+      ..status = StatusEncomenda.retirada
+      ..retiradaEm = agora;
     notifyListeners();
+  }
+
+  Encomenda? encomendaPorId(String id) => _porId(encomendas, (e) => e.id, id);
+
+  Visitante? visitantePorId(String id) => _porId(visitantes, (v) => v.id, id);
+
+  /// Mensagem do impedimento, ou null quando a autorização pode ser criada.
+  String? validarVisitante(String nome, DateTime dia) {
+    final repetido = visitantes.any(
+      (v) =>
+          v.status == StatusVisitante.autorizado &&
+          v.nome.toLowerCase() == nome.toLowerCase() &&
+          diasEntre(v.dataDaVisita, dia) == 0,
+    );
+    return repetido ? 'Este visitante já está autorizado nessa data.' : null;
   }
 
   void adicionarVisitante(Visitante item) {
@@ -133,10 +207,16 @@ class AppStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void revogarVisitante(Visitante item) {
-    item.status = StatusVisitante.revogado;
+  void cancelarVisitante(Visitante item) {
+    item.status = StatusVisitante.cancelado;
     notifyListeners();
   }
+
+  /// Id local dos itens criados no app, único dentro da sessão.
+  String novoId(String prefixo) => '$prefixo-local-${++_ultimoId}';
+
+  Solicitacao? solicitacaoPorId(String id) =>
+      _porId(solicitacoes, (s) => s.id, id);
 
   void adicionarSolicitacao(Solicitacao item) {
     solicitacoes.add(item);

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:siscon_mobile/core/utils/formatadores.dart';
-import 'package:siscon_mobile/data/models/models.dart';
+import 'package:siscon_mobile/data/app_store.dart';
 import 'package:siscon_mobile/features/mais/widgets/mais_widgets.dart';
 
 /// O diálogo é dono dos controllers: eles só são descartados depois da
@@ -16,12 +16,14 @@ class NovoVisitanteDialog extends StatefulWidget {
 class _NovoVisitanteDialogState extends State<NovoVisitanteDialog> {
   final _nome = TextEditingController();
   final _documento = TextEditingController();
+  final _observacao = TextEditingController();
   DateTime _dia = DateTime.now();
 
   @override
   void dispose() {
     _nome.dispose();
     _documento.dispose();
+    _observacao.dispose();
     super.dispose();
   }
 
@@ -36,18 +38,24 @@ class _NovoVisitanteDialogState extends State<NovoVisitanteDialog> {
   }
 
   void _autorizar() {
-    if (_nome.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Informe o nome do visitante.')),
-      );
+    final store = AppStore.instance;
+    final nome = _nome.text.trim();
+    final impedimento = nome.isEmpty
+        ? 'Informe o nome do visitante.'
+        : store.validarVisitante(nome, _dia);
+    if (impedimento != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(impedimento)));
       return;
     }
     Navigator.pop(
       context,
       Visitante(
-        nome: _nome.text.trim(),
+        id: store.novoId('visitante'),
+        nome: nome,
         dataDaVisita: _dia,
         documento: _documento.text.trim(),
+        observacao: _observacao.text.trim(),
       ),
     );
   }
@@ -68,6 +76,11 @@ class _NovoVisitanteDialogState extends State<NovoVisitanteDialog> {
             TextField(
               controller: _documento,
               decoration: decoracaoCampo('Documento (opcional)'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _observacao,
+              decoration: decoracaoCampo('Observação (opcional)'),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(

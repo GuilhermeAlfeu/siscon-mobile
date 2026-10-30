@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
 import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/app_store.dart';
+import 'package:siscon_mobile/shared/widgets/detalhe_widgets.dart';
 
 class ReservasPage extends StatefulWidget {
   const ReservasPage({super.key});
@@ -58,8 +59,35 @@ class _ReservasPageState extends State<ReservasPage> {
     }
   }
 
+  void _escolherEspaco() {
+    showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (sheet) => SafeArea(child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Escolha um espaço', style: AppText.sectionTitle),
+        const SizedBox(height: 12),
+        ..._espacos.map((espaco) => ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(_iconeDe(espaco.tipo), color: _azul),
+          title: Text(espaco.nome),
+          subtitle: Text('${espaco.descricao}\n${espaco.horario}'),
+          isThreeLine: true,
+          onTap: () {Navigator.pop(sheet); _consultar(espaco);},
+        )),
+      ]),
+    )));
+  }
+
+  Future<void> _cancelar(BuildContext sheet, Reserva reserva) async {
+    final confirmado = await confirmarAcao(sheet,
+      titulo: 'Cancelar reserva',
+      mensagem: 'Cancelar ${reserva.espaco} em ${formatarData(reserva.data)}, ${formatarIntervalo(reserva.inicio, reserva.fim)}? O cancelamento fica apenas neste aparelho.',
+      acao: 'Cancelar reserva',
+    );
+    if (confirmado) _store.cancelarReserva(reserva);
+  }
+
   void _minhasReservas() {
-    showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (context) => SafeArea(child: SingleChildScrollView(
+    showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (sheet) => SafeArea(child: AnimatedBuilder(animation: _store, builder: (context, _) => SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Minhas reservas', style: AppText.sectionTitle),
@@ -69,11 +97,12 @@ class _ReservasPageState extends State<ReservasPage> {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.event_available_outlined, color: _azul),
           title: Text(r.espaco),
-          subtitle: Text('${formatarData(r.data)} · ${formatarIntervalo(r.inicio, r.fim)}'),
-          trailing: IconButton(tooltip: 'Cancelar reserva local', icon: const Icon(Icons.delete_outline), onPressed: () {_store.cancelarReserva(r); Navigator.pop(context); _minhasReservas();}),
+          subtitle: Text('${formatarData(r.data)} · ${formatarIntervalo(r.inicio, r.fim)}\n${r.situacao(_store.agora)}'),
+          isThreeLine: true,
+          trailing: r.podeCancelar(_store.agora) ? IconButton(tooltip: 'Cancelar reserva local', icon: const Icon(Icons.delete_outline), onPressed: () => _cancelar(sheet, r)) : null,
         )),
       ]),
-    )));
+    ))));
   }
 
   void _regras() => showDialog<void>(context: context, builder: (context) => AlertDialog(
@@ -106,7 +135,7 @@ class _ReservasPageState extends State<ReservasPage> {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(proxima.espaco, style: AppText.cardTitle), Text(formatarData(proxima.data), style: AppText.caption), Text(formatarIntervalo(proxima.inicio, proxima.fim), style: AppText.caption)])),
         ]),
         const SizedBox(height: 12),
-        SizedBox(width: double.infinity, child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _azul), onPressed: proxima == null ? () => _consultar(_espacos.first) : _minhasReservas, child: Text(proxima == null ? 'Consultar espaços' : 'Ver detalhes da reserva'))),
+        SizedBox(width: double.infinity, child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _azul), onPressed: proxima == null ? _escolherEspaco : _minhasReservas, child: Text(proxima == null ? 'Consultar espaços' : 'Ver detalhes da reserva'))),
       ])),
       const SizedBox(height: 24),
       Row(children: [const Expanded(child: Text('Espaços comuns', style: AppText.sectionTitle)), Text('${_espacos.length} espaços', style: AppText.caption)]),

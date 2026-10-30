@@ -69,7 +69,8 @@ void main() {
   testWidgets('Enviar solicitação adiciona o registro', (tester) async {
     await _abrirDialogo(tester, 'Manutenção', 'Nova solicitação');
 
-    await tester.enterText(find.byType(TextField).first, 'Garagem');
+    await tester.enterText(find.byType(TextField).at(0), 'Subsolo');
+    await tester.enterText(find.byType(TextField).at(1), 'Garagem');
     await tester.enterText(find.byType(TextField).last, 'Lâmpada queimada');
     await tester.tap(find.text('Enviar'));
     await tester.pumpAndSettle();

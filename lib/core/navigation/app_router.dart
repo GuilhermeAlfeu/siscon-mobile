@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 
 import 'package:siscon_mobile/core/navigation/app_routes.dart';
+import 'package:siscon_mobile/features/avisos/aviso_detalhe_page.dart';
+import 'package:siscon_mobile/features/financas/cobranca_detalhe_page.dart';
+import 'package:siscon_mobile/features/financas/pagamento_detalhe_page.dart';
 import 'package:siscon_mobile/features/mais/ajuda/ajuda_page.dart';
 import 'package:siscon_mobile/features/mais/configuracoes/configuracoes_page.dart';
 import 'package:siscon_mobile/features/mais/documentos/documentos_page.dart';
+import 'package:siscon_mobile/features/mais/encomendas/encomenda_detalhe_page.dart';
 import 'package:siscon_mobile/features/mais/encomendas/encomendas_page.dart';
 import 'package:siscon_mobile/features/mais/manutencao/manutencao_page.dart';
+import 'package:siscon_mobile/features/mais/manutencao/solicitacao_detalhe_page.dart';
 import 'package:siscon_mobile/features/mais/mensagens/mensagens_page.dart';
 import 'package:siscon_mobile/features/mais/notificacoes/notificacoes_page.dart';
 import 'package:siscon_mobile/features/mais/perfil/perfil_page.dart';
+import 'package:siscon_mobile/features/mais/visitantes/visitante_detalhe_page.dart';
 import 'package:siscon_mobile/features/mais/visitantes/visitantes_page.dart';
 import 'package:siscon_mobile/shared/widgets/sub_page.dart';
 
@@ -26,8 +32,26 @@ abstract final class AppRouter {
     AppRoutes.ajuda: ('Ajuda e suporte', AjudaPage()),
   };
 
+  static (String, Widget)? _detalhe(String? rota, String id) {
+    return switch (rota) {
+      AppRoutes.avisoDetalhe => ('Aviso', AvisoDetalhePage(id: id)),
+      AppRoutes.encomendaDetalhe => ('Encomenda', EncomendaDetalhePage(id: id)),
+      AppRoutes.visitanteDetalhe => ('Visitante', VisitanteDetalhePage(id: id)),
+      AppRoutes.solicitacaoDetalhe => (
+        'Solicitação',
+        SolicitacaoDetalhePage(id: id),
+      ),
+      AppRoutes.cobrancaDetalhe => ('Cobrança', CobrancaDetalhePage(id: id)),
+      AppRoutes.pagamentoDetalhe => ('Pagamento', PagamentoDetalhePage(id: id)),
+      _ => null,
+    };
+  }
+
   static Route<void>? gerarRota(RouteSettings settings) {
-    final tela = _telas[settings.name];
+    final id = settings.arguments;
+    final tela = id is String
+        ? _detalhe(settings.name, id) ?? _telas[settings.name]
+        : _telas[settings.name];
     if (tela == null) return null;
     final (titulo, child) = tela;
     return MaterialPageRoute<void>(

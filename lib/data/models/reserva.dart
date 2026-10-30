@@ -41,6 +41,14 @@ class Reserva {
   DateTime get inicioEm => _em(inicio);
   DateTime get fimEm => _em(fim);
 
+  /// Só reservas que ainda não começaram podem ser canceladas.
+  bool podeCancelar(DateTime agora) => inicioEm.isAfter(agora);
+
+  String situacao(DateTime agora) {
+    if (podeCancelar(agora)) return 'Agendada';
+    return fimEm.isAfter(agora) ? 'Em andamento' : 'Encerrada';
+  }
+
   DateTime _em(TimeOfDay hora) =>
       DateTime(data.year, data.month, data.day, hora.hour, hora.minute);
 }

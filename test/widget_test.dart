@@ -3,11 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:siscon_mobile/app.dart';
 
+import 'helpers.dart';
+
 void main() {
   testWidgets('Abre na tela Início e navega para Finanças', (tester) async {
-    tester.view.physicalSize = const Size(412, 915);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    usarTela(tester, telaAlta);
+    fixarHorario(DateTime(2026, 10, 30, 9));
 
     await tester.pumpWidget(const SisconApp());
 

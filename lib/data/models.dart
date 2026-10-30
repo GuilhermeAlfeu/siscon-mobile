@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:siscon_mobile/core/utils/formatadores.dart';
+
 /// Modelos simples usados apenas pela interface.
 /// Quando houver API, estes modelos serão preenchidos com dados reais.
 
@@ -28,22 +30,22 @@ class Cobranca {
   const Cobranca({
     required this.titulo,
     required this.valor,
-    required this.vencimentoCurto,
-    required this.vencimentoLongo,
-    required this.diasParaVencer,
+    required this.vencimento,
     required this.cicloDias,
     required this.itens,
   });
 
   final String titulo;
   final String valor;
-  final String vencimentoCurto;
-  final String vencimentoLongo;
+  final DateTime vencimento;
 
-  /// Dias que faltam para o vencimento e tamanho do ciclo (para a barra).
-  final int diasParaVencer;
+  /// Tamanho do ciclo de cobrança (para a barra).
   final int cicloDias;
   final List<ItemCobranca> itens;
+
+  /// Negativo depois do vencimento.
+  int diasParaVencer(DateTime agora) => diasEntre(agora, vencimento);
+  bool vencida(DateTime agora) => diasParaVencer(agora) < 0;
 }
 
 class Pagamento {
@@ -61,7 +63,8 @@ class Pagamento {
 class Comunicado {
   const Comunicado({
     required this.origem,
-    required this.quando,
+    required this.publicadoEm,
+    required this.dataDoEvento,
     required this.titulo,
     required this.resumo,
     required this.cor,
@@ -70,21 +73,23 @@ class Comunicado {
   });
 
   final String origem;
-  final String quando;
+  final DateTime publicadoEm;
+  final DateTime dataDoEvento;
   final String titulo;
   final String resumo;
   final Color cor;
   final Color corSoft;
   final bool novo;
+
+  bool encerrado(DateTime agora) => diasEntre(agora, dataDoEvento) < 0;
+  bool naoLido(DateTime agora) => novo && !encerrado(agora);
 }
 
 class Aviso {
   const Aviso({
     required this.categoria,
     required this.titulo,
-    required this.mes,
-    required this.dia,
-    required this.diaSemana,
+    required this.data,
     required this.horario,
     required this.descricao,
     required this.local,
@@ -97,9 +102,7 @@ class Aviso {
 
   final String categoria;
   final String titulo;
-  final String mes;
-  final String dia;
-  final String diaSemana;
+  final DateTime data;
   final String horario;
   final String descricao;
   final String local;
@@ -108,27 +111,7 @@ class Aviso {
   final Color corSoft;
   final bool novo;
   final bool destaque;
-}
 
-class Reserva {
-  const Reserva({
-    required this.mes,
-    required this.dia,
-    required this.local,
-    required this.quando,
-    required this.status,
-  });
-
-  final String mes;
-  final String dia;
-  final String local;
-  final String quando;
-  final String status;
-}
-
-class Solicitacao {
-  const Solicitacao({required this.titulo, required this.detalhe});
-
-  final String titulo;
-  final String detalhe;
+  bool encerrado(DateTime agora) => diasEntre(agora, data) < 0;
+  bool naoLido(DateTime agora) => novo && !encerrado(agora);
 }

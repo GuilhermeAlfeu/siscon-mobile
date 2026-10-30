@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:siscon_mobile/core/theme/app_theme.dart';
+import 'package:siscon_mobile/core/utils/formatadores.dart';
+import 'package:siscon_mobile/data/app_store.dart';
 import 'package:siscon_mobile/data/models.dart';
 import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
 
@@ -16,11 +18,23 @@ class CobrancaCard extends StatelessWidget {
   final Cobranca cobranca;
   final bool detalhado;
 
+  String _prazo(int dias) => switch (dias) {
+    0 => 'Vence hoje',
+    1 => 'Falta 1 dia para o vencimento',
+    -1 => 'Vencida há 1 dia',
+    < 0 => 'Vencida há ${-dias} dias',
+    _ => 'Faltam $dias dias para o vencimento',
+  };
+
   @override
   Widget build(BuildContext context) {
-    final progresso =
-        ((cobranca.cicloDias - cobranca.diasParaVencer) / cobranca.cicloDias)
-            .clamp(0.0, 1.0);
+    final agora = AppStore.instance.agora;
+    final dias = cobranca.diasParaVencer(agora);
+    final vencida = cobranca.vencida(agora);
+    final progresso = ((cobranca.cicloDias - dias) / cobranca.cicloDias).clamp(
+      0.0,
+      1.0,
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -66,7 +80,12 @@ class CobrancaCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const StatusBadge('Em aberto', tone: BadgeTone.warning),
+                      vencida
+                          ? const StatusBadge('Vencida', tone: BadgeTone.accent)
+                          : const StatusBadge(
+                              'Em aberto',
+                              tone: BadgeTone.warning,
+                            ),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -91,8 +110,8 @@ class CobrancaCard extends StatelessWidget {
                       Flexible(
                         child: Text(
                           detalhado
-                              ? cobranca.vencimentoLongo
-                              : cobranca.vencimentoCurto,
+                              ? 'Vencimento em ${dataPorExtenso(cobranca.vencimento)}'
+                              : 'Vence em ${dataCurta(cobranca.vencimento)}',
                           style: const TextStyle(
                             fontSize: 13,
                             color: Color(0xE6FFFFFF),
@@ -115,7 +134,7 @@ class CobrancaCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Faltam ${cobranca.diasParaVencer} dias para o vencimento',
+                    _prazo(dias),
                     style: const TextStyle(
                       fontSize: 12,
                       color: Color(0xCCFFFFFF),

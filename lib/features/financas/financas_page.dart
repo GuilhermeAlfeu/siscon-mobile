@@ -12,19 +12,24 @@ class FinancasPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pagamentos = MockData.pagamentos;
+    final emAberto = MockData.cobrancasEmAberto.length;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
         // Título + selo
-        const Row(
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: Text('Finanças', style: AppText.pageTitle)),
-            Padding(
-              padding: EdgeInsets.only(top: 6),
-              child: StatusBadge('1 em aberto', tone: BadgeTone.warning),
-            ),
+            const Expanded(child: Text('Finanças', style: AppText.pageTitle)),
+            if (emAberto > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: StatusBadge(
+                  '$emAberto em aberto',
+                  tone: BadgeTone.warning,
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 4),

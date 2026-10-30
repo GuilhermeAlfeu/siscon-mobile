@@ -14,19 +14,19 @@ abstract final class MockData {
     unidade: 'Bloco B · Apto 204',
   );
 
-  static const cobranca = Cobranca(
+  static final cobranca = Cobranca(
     titulo: 'Condomínio · Novembro',
     valor: 'R\$ 685,00',
-    vencimentoCurto: 'Vence em 05 nov',
-    vencimentoLongo: 'Vencimento em 05 de novembro de 2026',
-    diasParaVencer: 8,
+    vencimento: DateTime(2026, 11, 5),
     cicloDias: 30,
-    itens: [
+    itens: const [
       ItemCobranca(descricao: 'Cota condominial', valor: 'R\$ 580,00'),
       ItemCobranca(descricao: 'Fundo de reserva', valor: 'R\$ 65,00'),
       ItemCobranca(descricao: 'Água · consumo da unidade', valor: 'R\$ 40,00'),
     ],
   );
+
+  static final cobrancasEmAberto = [cobranca];
 
   static const pagamentos = [
     Pagamento(
@@ -46,37 +46,36 @@ abstract final class MockData {
     ),
   ];
 
-  static const comunicados = [
+  static final comunicados = [
     Comunicado(
       origem: 'ADMINISTRAÇÃO',
-      quando: 'HOJE, 08:30',
+      publicadoEm: DateTime(2026, 10, 27, 8, 30),
+      dataDoEvento: DateTime(2026, 10, 28),
       titulo: 'Limpeza da caixa d\'água',
-      resumo:
-          'Quarta, 28/10, das 9h às 12h. Programe-se para a interrupção de água.',
+      resumo: 'Quarta, 28/10, das 9h às 12h. Programe-se para a interrupção de água.',
       cor: AppColors.orange,
       corSoft: AppColors.orangeSoft,
       novo: true,
     ),
     Comunicado(
       origem: 'ADMINISTRAÇÃO',
-      quando: 'ONTEM',
+      publicadoEm: DateTime(2026, 10, 26, 8, 30),
+      dataDoEvento: DateTime(2026, 10, 29),
       titulo: 'Assembleia de moradores',
-      resumo: 'Nossa próxima reunião será em 29/10, às 19h, no salão de festas.',
+      resumo:
+          'Nossa próxima reunião será em 29/10, às 19h, no salão de festas.',
       cor: AppColors.purple,
       corSoft: AppColors.purpleSoft,
     ),
   ];
 
-  static const avisos = [
+  static final avisos = [
     Aviso(
       categoria: 'MANUTENÇÃO',
       titulo: 'Limpeza da caixa d\'água',
-      mes: 'OUT',
-      dia: '28',
-      diaSemana: 'Quarta-feira, 28/10',
+      data: DateTime(2026, 10, 28),
       horario: 'Das 9h às 12h',
-      descricao:
-          'Haverá interrupção de água durante a limpeza. Reserve água com antecedência e mantenha as torneiras fechadas.',
+      descricao: 'Haverá interrupção de água durante a limpeza. Reserve água com antecedência e mantenha as torneiras fechadas.',
       local: 'Abastecimento suspenso em todos os blocos',
       localIcon: Icons.water_drop_outlined,
       cor: AppColors.orange,
@@ -87,12 +86,9 @@ abstract final class MockData {
     Aviso(
       categoria: 'REUNIÃO',
       titulo: 'Assembleia de moradores',
-      mes: 'OUT',
-      dia: '29',
-      diaSemana: 'Quinta-feira, 29/10',
+      data: DateTime(2026, 10, 29),
       horario: 'Às 19h',
-      descricao:
-          'Vamos conversar sobre as melhorias e a manutenção das áreas comuns. Sua participação faz a diferença.',
+      descricao: 'Vamos conversar sobre as melhorias e a manutenção das áreas comuns. Sua participação faz a diferença.',
       local: 'Salão de festas',
       localIcon: Icons.place_outlined,
       cor: AppColors.purple,
@@ -101,29 +97,13 @@ abstract final class MockData {
     Aviso(
       categoria: 'ÁREAS COMUNS',
       titulo: 'Cuidado com os jardins',
-      mes: 'OUT',
-      dia: '31',
-      diaSemana: 'Sábado, 31/10',
+      data: DateTime(2026, 10, 31),
       horario: 'Das 8h às 11h',
-      descricao:
-          'Nossa equipe fará a poda e a manutenção dos jardins. Evite circular pelas áreas sinalizadas durante o serviço.',
+      descricao: 'Nossa equipe fará a poda e a manutenção dos jardins. Evite circular pelas áreas sinalizadas durante o serviço.',
       local: 'Jardins e caminhos de acesso aos blocos',
       localIcon: Icons.place_outlined,
       cor: AppColors.success,
       corSoft: AppColors.successSoft,
     ),
   ];
-
-  static const proximaReserva = Reserva(
-    mes: 'OUT',
-    dia: '25',
-    local: 'Churrasqueira',
-    quando: 'Domingo · 12h às 18h',
-    status: 'Confirmada',
-  );
-
-  static const solicitacao = Solicitacao(
-    titulo: 'Sua solicitação está em atendimento',
-    detalhe: '#1042 · iluminação da garagem',
-  );
 }

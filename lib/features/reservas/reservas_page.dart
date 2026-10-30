@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
+import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/app_store.dart';
 
 class ReservasPage extends StatefulWidget {
@@ -27,11 +28,9 @@ class _ReservasPageState extends State<ReservasPage> {
 
   final _store = AppStore.instance;
   List<ReservaItem> get _reservas => _store.reservas;
-  String _data(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
-  String _hora(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   Future<void> _consultar(_Espaco espaco) async {
-    final agora = DateTime.now();
+    final agora = _store.agora;
     final dia = await showDatePicker(
       context: context,
       initialDate: agora,
@@ -51,25 +50,25 @@ class _ReservasPageState extends State<ReservasPage> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Escolha um intervalo válido: ${espaco.horario.toLowerCase()}.')));
       return;
     }
-    final conflito = _reservas.any((r) => r.espaco == espaco.nome && DateUtils.isSameDay(r.data, dia) && minInicio < r.fim.hour * 60 + r.fim.minute && minFim > r.inicio.hour * 60 + r.inicio.minute);
-    if (conflito) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Já existe uma reserva local nesse horário.')));
+    final nova = ReservaItem(espaco.nome, dia, inicio, fim);
+    final impedimento = _store.validarReserva(nova);
+    if (impedimento != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(impedimento)));
       return;
     }
     final confirmar = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
       title: const Text('Solicitar reserva'),
-      content: Text('${espaco.nome}\n${_data(dia)} · ${_hora(inicio)} às ${_hora(fim)}\n\nReserva de demonstração: a disponibilidade real ainda não é consultada.'),
+      content: Text('${espaco.nome}\n${formatarData(dia)} · ${formatarHora(inicio)} às ${formatarHora(fim)}\n\nReserva de demonstração: a disponibilidade real ainda não é consultada.'),
       actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Voltar')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Confirmar'))],
     ));
     if (confirmar == true && mounted) {
-      _store.adicionarReserva(ReservaItem(espaco.nome, dia, inicio, fim));
-      setState(() {});
+      _store.adicionarReserva(nova);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reserva adicionada localmente (demonstração).')));
     }
   }
 
   void _minhasReservas() {
-    showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (context) => SafeArea(child: Padding(
+    showModalBottomSheet<void>(context: context, isScrollControlled: true, showDragHandle: true, builder: (context) => SafeArea(child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Minhas reservas', style: AppText.sectionTitle),
@@ -79,8 +78,8 @@ class _ReservasPageState extends State<ReservasPage> {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.event_available_outlined, color: _azul),
           title: Text(r.espaco),
-          subtitle: Text('${_data(r.data)} · ${_hora(r.inicio)} às ${_hora(r.fim)}'),
-          trailing: IconButton(tooltip: 'Cancelar reserva local', icon: const Icon(Icons.delete_outline), onPressed: () {_store.cancelarReserva(r); setState(() {}); Navigator.pop(context); _minhasReservas();}),
+          subtitle: Text('${formatarData(r.data)} · ${formatarHora(r.inicio)} às ${formatarHora(r.fim)}'),
+          trailing: IconButton(tooltip: 'Cancelar reserva local', icon: const Icon(Icons.delete_outline), onPressed: () {_store.cancelarReserva(r); Navigator.pop(context); _minhasReservas();}),
         )),
       ]),
     )));
@@ -94,32 +93,32 @@ class _ReservasPageState extends State<ReservasPage> {
 
   @override
   Widget build(BuildContext context) {
-    final proxima = _reservas.where((r) => !r.data.isBefore(DateUtils.dateOnly(DateTime.now()))).toList()..sort((a, b) => a.data.compareTo(b.data));
+    final proxima = _store.proximaReserva;
     return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 28), children: [
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        const Text('Reservas', style: AppText.pageTitle),
-        TextButton(onPressed: _minhasReservas, child: const Text('Minhas reservas')),
+      Row(children: [
+        const Expanded(child: Text('Reservas', style: AppText.pageTitle)),
+        Flexible(child: TextButton(onPressed: _minhasReservas, child: const Text('Minhas reservas'))),
       ]),
       const SizedBox(height: 3),
       const Text('Aproveite os espaços do condomínio.\nReserve e acompanhe tudo por aqui.', style: AppText.body),
       const SizedBox(height: 20),
       Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(16)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          const Text('Sua próxima reserva', style: TextStyle(color: _azul, fontSize: 13, fontWeight: FontWeight.w600)),
-          if (proxima.isNotEmpty) const Text('● Demonstração', style: TextStyle(color: _azul, fontSize: 11)),
+        Row(children: [
+          const Expanded(child: Text('Sua próxima reserva', style: TextStyle(color: _azul, fontSize: 13, fontWeight: FontWeight.w600))),
+          if (proxima != null) const Flexible(child: Text('● Demonstração', style: TextStyle(color: _azul, fontSize: 11))),
         ]),
         const SizedBox(height: 12),
-        if (proxima.isEmpty) const Text('Você ainda não tem reservas nesta sessão.', style: AppText.body)
+        if (proxima == null) const Text('Você ainda não tem reservas nesta sessão.', style: AppText.body)
         else Row(children: [
-          Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)), child: Column(children: [Text('${proxima.first.data.day}', style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: _azul)), Text('${proxima.first.data.month}/${proxima.first.data.year}', style: AppText.caption)])),
+          Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)), child: Column(children: [Text(formatarDia(proxima.data), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: _azul)), Text('${mesAbreviado(proxima.data)}/${proxima.data.year}', style: AppText.caption)])),
           const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(proxima.first.espaco, style: AppText.cardTitle), Text(_data(proxima.first.data), style: AppText.caption), Text('${_hora(proxima.first.inicio)} às ${_hora(proxima.first.fim)}', style: AppText.caption)])),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(proxima.espaco, style: AppText.cardTitle), Text(formatarData(proxima.data), style: AppText.caption), Text('${formatarHora(proxima.inicio)} às ${formatarHora(proxima.fim)}', style: AppText.caption)])),
         ]),
         const SizedBox(height: 12),
-        SizedBox(width: double.infinity, child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _azul), onPressed: proxima.isEmpty ? () => _consultar(_espacos.first) : _minhasReservas, child: Text(proxima.isEmpty ? 'Consultar espaços' : 'Ver detalhes da reserva'))),
+        SizedBox(width: double.infinity, child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _azul), onPressed: proxima == null ? () => _consultar(_espacos.first) : _minhasReservas, child: Text(proxima == null ? 'Consultar espaços' : 'Ver detalhes da reserva'))),
       ])),
       const SizedBox(height: 24),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Espaços comuns', style: AppText.sectionTitle), Text('${_espacos.length} espaços', style: AppText.caption)]),
+      Row(children: [const Expanded(child: Text('Espaços comuns', style: AppText.sectionTitle)), Text('${_espacos.length} espaços', style: AppText.caption)]),
       const SizedBox(height: 6),
       const Text('Escolha um espaço para ver as datas disponíveis.', style: AppText.caption),
       const SizedBox(height: 12),
@@ -128,7 +127,7 @@ class _ReservasPageState extends State<ReservasPage> {
         child: Column(children: [
           Row(children: [Container(width: 42, height: 42, decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(12)), child: Icon(espaco.icone, color: _azul)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(espaco.nome, style: AppText.cardTitle), Text(espaco.descricao, style: AppText.caption)]))]),
           const SizedBox(height: 10),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(espaco.horario, style: AppText.caption), TextButton(onPressed: () => _consultar(espaco), child: const Text('Consultar datas ›'))]),
+          Row(children: [Expanded(child: Text(espaco.horario, style: AppText.caption)), Flexible(child: TextButton(onPressed: () => _consultar(espaco), child: const Text('Consultar datas ›')))]),
         ]),
       ))),
       const SizedBox(height: 8),

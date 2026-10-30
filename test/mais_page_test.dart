@@ -4,14 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:siscon_mobile/app.dart';
 import 'package:siscon_mobile/data/app_store.dart';
 
+import 'helpers.dart';
+
 Future<void> _abrirDialogo(
   WidgetTester tester,
   String servico,
   String botao,
 ) async {
-  tester.view.physicalSize = const Size(412, 915);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  usarTela(tester, telaAlta);
 
   await tester.pumpWidget(const SisconApp());
   await tester.tap(find.byIcon(Icons.menu));

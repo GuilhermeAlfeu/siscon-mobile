@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'package:siscon_mobile/core/theme/app_theme.dart';
+import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/mock_data.dart';
 import 'package:siscon_mobile/data/app_store.dart';
 import 'package:siscon_mobile/data/models.dart';
+import 'package:siscon_mobile/features/mais/mais_page.dart';
 import 'package:siscon_mobile/shared/widgets/cobranca_card.dart';
 import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
 
@@ -15,10 +17,9 @@ class InicioPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final futuras = AppStore.instance.reservas.where((r) => !r.data.isBefore(DateUtils.dateOnly(DateTime.now()))).toList()..sort((a, b) => a.data.compareTo(b.data));
-    final proximaLocal = futuras.isEmpty ? null : futuras.first;
-    final reserva = MockData.proximaReserva;
-    final solicitacao = MockData.solicitacao;
+    final store = AppStore.instance;
+    final reserva = store.proximaReserva;
+    final solicitacao = store.ultimaSolicitacao;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -50,14 +51,14 @@ class InicioPage extends StatelessWidget {
               label: 'Solicitações',
               color: AppColors.orange,
               soft: AppColors.orangeSoft,
-              onTap: () => showSoon(context),
+              onTap: () => abrirManutencao(context),
             ),
             _QuickAction(
               icon: Icons.meeting_room_outlined,
               label: 'Portaria',
               color: AppColors.success,
               soft: AppColors.successSoft,
-              onTap: () => showSoon(context),
+              onTap: () => _abrirPortaria(context),
             ),
           ],
         ),
@@ -71,7 +72,11 @@ class InicioPage extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         for (var i = 0; i < MockData.comunicados.length; i++) ...[
-          _ComunicadoTile(comunicado: MockData.comunicados[i]),
+          _ComunicadoTile(
+            comunicado: MockData.comunicados[i],
+            agora: store.agora,
+            onTap: () => onNavigate(1),
+          ),
           if (i < MockData.comunicados.length - 1)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
@@ -91,23 +96,52 @@ class InicioPage extends StatelessWidget {
           onTap: () => onNavigate(3),
           child: Row(
             children: [
-              DateBox(
-                month: proximaLocal == null ? reserva.mes : '${proximaLocal.data.month}',
-                day: proximaLocal == null ? reserva.dia : '${proximaLocal.data.day}',
-                color: AppColors.purple,
-              ),
+              if (reserva == null)
+                const CircleIcon(
+                  Icons.event_available_outlined,
+                  size: 48,
+                  color: AppColors.purple,
+                  background: AppColors.purpleSoft,
+                )
+              else
+                DateBox(
+                  month: mesAbreviado(reserva.data),
+                  day: formatarDia(reserva.data),
+                  color: AppColors.purple,
+                ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(proximaLocal?.espaco ?? reserva.local, style: AppText.cardTitle),
-                    const SizedBox(height: 2),
-                    Text(proximaLocal == null ? '${reserva.quando} · Exemplo' : '${proximaLocal.data.day}/${proximaLocal.data.month} · ${proximaLocal.inicio.format(context)} às ${proximaLocal.fim.format(context)}', style: AppText.caption),
-                    const SizedBox(height: 6),
-                    StatusBadge(proximaLocal == null ? 'Exemplo' : 'Demonstração', tone: BadgeTone.success),
-                  ],
-                ),
+                child: reserva == null
+                    ? const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Nenhuma reserva agendada',
+                            style: AppText.cardTitle,
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Escolha um espaço para reservar.',
+                            style: AppText.caption,
+                          ),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(reserva.espaco, style: AppText.cardTitle),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${formatarDiaMes(reserva.data)} · ${formatarHora(reserva.inicio)} às ${formatarHora(reserva.fim)}',
+                            style: AppText.caption,
+                          ),
+                          const SizedBox(height: 6),
+                          const StatusBadge(
+                            'Demonstração',
+                            tone: BadgeTone.success,
+                          ),
+                        ],
+                      ),
               ),
               const Icon(Icons.chevron_right, color: AppColors.textMuted),
             ],
@@ -115,42 +149,92 @@ class InicioPage extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Solicitação em atendimento
-        SisconCard(
-          color: AppColors.orangeSoft,
-          borderColor: AppColors.orangeSoft,
-          onTap: () => showSoon(context),
-          child: Row(
-            children: [
-              const CircleIcon(
-                Icons.build_outlined,
-                color: AppColors.orange,
-                background: Colors.white,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      solicitacao.titulo,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textStrong,
-                      ),
-                    ),
-                    Text(solicitacao.detalhe, style: AppText.caption),
-                  ],
+        // Solicitação mais recente
+        if (solicitacao != null)
+          SisconCard(
+            color: AppColors.orangeSoft,
+            borderColor: AppColors.orangeSoft,
+            onTap: () => abrirManutencao(context),
+            child: Row(
+              children: [
+                const CircleIcon(
+                  Icons.build_outlined,
+                  color: AppColors.orange,
+                  background: Colors.white,
                 ),
-              ),
-              const Icon(Icons.chevron_right, color: AppColors.textMuted),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        solicitacao.status == 'Em atendimento'
+                            ? 'Sua solicitação está em atendimento'
+                            : 'Sua solicitação foi aberta',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textStrong,
+                        ),
+                      ),
+                      Text(
+                        '${solicitacao.extra} · ${solicitacao.titulo}',
+                        style: AppText.caption,
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: AppColors.textMuted),
+              ],
+            ),
           ),
-        ),
 
         const HelpFooter(),
       ],
+    );
+  }
+
+  void _abrirPortaria(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Portaria', style: AppText.sectionTitle),
+              const SizedBox(height: 8),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(
+                  Icons.inventory_2_outlined,
+                  color: AppColors.primary,
+                ),
+                title: const Text('Encomendas'),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  abrirEncomendas(context);
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(
+                  Icons.people_outline,
+                  color: AppColors.primary,
+                ),
+                title: const Text('Visitantes'),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  abrirVisitantes(context);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -172,34 +256,37 @@ class _QuickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: SizedBox(
-        width: 76,
-        child: Column(
-          children: [
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: soft,
-                borderRadius: BorderRadius.circular(18),
+    // Flexible: até 76 px, encolhendo em telas estreitas.
+    return Flexible(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          width: 76,
+          child: Column(
+            children: [
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: soft,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Icon(icon, size: 26, color: color),
               ),
-              child: Icon(icon, size: 26, color: color),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textStrong,
+              const SizedBox(height: 8),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textStrong,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -207,14 +294,20 @@ class _QuickAction extends StatelessWidget {
 }
 
 class _ComunicadoTile extends StatelessWidget {
-  const _ComunicadoTile({required this.comunicado});
+  const _ComunicadoTile({
+    required this.comunicado,
+    required this.agora,
+    required this.onTap,
+  });
 
   final Comunicado comunicado;
+  final DateTime agora;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => showSoon(context),
+      onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -233,7 +326,7 @@ class _ComunicadoTile extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '${comunicado.origem} · ${comunicado.quando}',
+                        '${comunicado.origem} · ${momentoDaPublicacao(comunicado.publicadoEm, agora)}',
                         style: const TextStyle(
                           fontSize: 10,
                           letterSpacing: 0.4,
@@ -241,7 +334,7 @@ class _ComunicadoTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (comunicado.novo) const NewDot(),
+                    if (comunicado.naoLido(agora)) const NewDot(),
                   ],
                 ),
                 const SizedBox(height: 2),

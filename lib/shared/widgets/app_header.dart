@@ -13,11 +13,17 @@ class SisconHeader extends StatelessWidget {
     required this.usuario,
     this.saudacao,
     this.subtitulo,
+    this.temAlertas = false,
+    this.onNotificacoes,
   });
 
   final Usuario usuario;
   final String? saudacao;
   final String? subtitulo;
+
+  /// Mostra o ponto coral no sino.
+  final bool temAlertas;
+  final VoidCallback? onNotificacoes;
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +79,7 @@ class SisconHeader extends StatelessWidget {
                         ),
                         Text(
                           usuario.unidade,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xCCFFFFFF),
@@ -134,10 +141,7 @@ class SisconHeader extends StatelessWidget {
                     ),
                     InkWell(
                       customBorder: const CircleBorder(),
-                      onTap: () => showSoon(
-                        context,
-                        'Notificações ainda não disponíveis.',
-                      ),
+                      onTap: onNotificacoes,
                       child: Container(
                         width: 42,
                         height: 42,
@@ -145,28 +149,29 @@ class SisconHeader extends StatelessWidget {
                           color: Color(0x33FFFFFF),
                           shape: BoxShape.circle,
                         ),
-                        child: const Stack(
+                        child: Stack(
                           alignment: Alignment.center,
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.notifications_none,
                               size: 22,
                               color: Colors.white,
                             ),
-                            Positioned(
-                              top: 10,
-                              right: 12,
-                              child: SizedBox(
-                                width: 9,
-                                height: 9,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: AppColors.accent,
-                                    shape: BoxShape.circle,
+                            if (temAlertas)
+                              const Positioned(
+                                top: 10,
+                                right: 12,
+                                child: SizedBox(
+                                  width: 9,
+                                  height: 9,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: AppColors.accent,
+                                      shape: BoxShape.circle,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
                           ],
                         ),
                       ),

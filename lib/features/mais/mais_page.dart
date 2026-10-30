@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
+import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/app_store.dart';
-import 'package:siscon_mobile/data/mock_data.dart';
 import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
 
 final _store = AppStore.instance;
+
+void _abrir(BuildContext context, String titulo, Widget tela) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _SubPage(titulo: titulo, child: tela)));
+
+/// Atalhos para os serviços de Mais a partir de outras telas.
+void abrirEncomendas(BuildContext context) => _abrir(context, 'Encomendas', const _EncomendasPage());
+void abrirVisitantes(BuildContext context) => _abrir(context, 'Visitantes', const _VisitantesPage());
+void abrirManutencao(BuildContext context) => _abrir(context, 'Manutenção', const _ManutencaoPage());
+void abrirNotificacoes(BuildContext context) => _abrir(context, 'Notificações', const _NotificacoesPage());
 
 class MaisPage extends StatefulWidget {
   const MaisPage({super.key});
@@ -13,14 +21,14 @@ class MaisPage extends StatefulWidget {
 }
 
 class _MaisPageState extends State<MaisPage> {
-  void abrir(String titulo, Widget tela) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _SubPage(titulo: titulo, child: tela)));
+  void abrir(String titulo, Widget tela) => _abrir(context, titulo, tela);
   @override
   Widget build(BuildContext context) => AnimatedBuilder(animation: _store, builder: (context, _) => ListView(padding: const EdgeInsets.all(20), children: [
     const Text('Mais', style: AppText.pageTitle),
     const SizedBox(height: 4),
     const Text('Serviços e configurações do seu condomínio.', style: AppText.body),
     const SizedBox(height: 18),
-    _Panel(child: ListTile(contentPadding: EdgeInsets.zero, leading: const CircleAvatar(backgroundColor: AppColors.primarySoft, child: Icon(Icons.person_outline, color: AppColors.primary)), title: Text(_store.nome == 'Morador SISCON' ? MockData.usuario.nome : _store.nome, style: AppText.cardTitle), subtitle: Text('${MockData.usuario.condominio} · ${MockData.usuario.unidade}'), trailing: const Icon(Icons.chevron_right), onTap: () => abrir('Meu perfil', const _PerfilPage()))),
+    _Panel(child: ListTile(contentPadding: EdgeInsets.zero, leading: const CircleAvatar(backgroundColor: AppColors.primarySoft, child: Icon(Icons.person_outline, color: AppColors.primary)), title: Text(_store.usuario.nome, style: AppText.cardTitle), subtitle: Text('${_store.usuario.condominio} · ${_store.usuario.unidade}'), trailing: const Icon(Icons.chevron_right), onTap: () => abrir('Meu perfil', const _PerfilPage()))),
     const SizedBox(height: 22), const Text('Serviços do condomínio', style: AppText.sectionTitle), const SizedBox(height: 10),
     _Menu(icon: Icons.inventory_2_outlined, title: 'Encomendas', subtitle: 'Acompanhe suas entregas', onTap: () => abrir('Encomendas', const _EncomendasPage())),
     _Menu(icon: Icons.people_outline, title: 'Visitantes', subtitle: 'Gerencie autorizações de entrada', onTap: () => abrir('Visitantes', const _VisitantesPage())),
@@ -61,19 +69,18 @@ class _Menu extends StatelessWidget {
 }
 
 Widget _listaVazia(String texto) => Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(texto, textAlign: TextAlign.center, style: AppText.body)));
-String _formatar(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 InputDecoration _decoracao(String label) => InputDecoration(labelText: label, border: const OutlineInputBorder());
 
 class _PerfilPage extends StatefulWidget {const _PerfilPage(); @override State<_PerfilPage> createState() => _PerfilPageState();}
 class _PerfilPageState extends State<_PerfilPage> {
-  late final nome = TextEditingController(text: _store.nome == 'Morador SISCON' ? MockData.usuario.nome : _store.nome);
+  late final nome = TextEditingController(text: _store.nome);
   late final telefone = TextEditingController(text: _store.telefone);
   late final email = TextEditingController(text: _store.email);
   final chave = GlobalKey<FormState>();
   @override void dispose() {nome.dispose(); telefone.dispose(); email.dispose(); super.dispose();}
   @override Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
-    Text('Condomínio: ${MockData.usuario.condominio}', style: AppText.cardTitle),
-    Text('Unidade: ${MockData.usuario.unidade}', style: AppText.body), const SizedBox(height: 20),
+    Text('Condomínio: ${_store.usuario.condominio}', style: AppText.cardTitle),
+    Text('Unidade: ${_store.usuario.unidade}', style: AppText.body), const SizedBox(height: 20),
     Form(key: chave, child: Column(children: [TextFormField(controller: nome, decoration: _decoracao('Nome completo'), validator: (v) => v == null || v.trim().isEmpty ? 'Informe seu nome' : null), const SizedBox(height: 12), TextFormField(controller: telefone, keyboardType: TextInputType.phone, decoration: _decoracao('Telefone')), const SizedBox(height: 12), TextFormField(controller: email, keyboardType: TextInputType.emailAddress, decoration: _decoracao('E-mail'), validator: (v) => v != null && v.isNotEmpty && !v.contains('@') ? 'E-mail inválido' : null), const SizedBox(height: 18), FilledButton(onPressed: () {if (chave.currentState!.validate()) {_store.atualizarPerfil(nome.text.trim(), telefone.text.trim(), email.text.trim()); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Perfil atualizado nesta sessão.')));}}, child: const Text('Salvar alterações'))]))
   ]);
 }
@@ -133,9 +140,9 @@ class _NovoVisitanteDialogState extends State<_NovoVisitanteDialog> {
   }
   void autorizar() {
     if (nome.text.trim().isEmpty) {ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Informe o nome do visitante.'))); return;}
-    Navigator.pop(context, Registro(nome.text.trim(), 'Visita em ${_formatar(dia)}', 'Autorizado', extra: documento.text.trim()));
+    Navigator.pop(context, Registro(nome.text.trim(), 'Visita em ${formatarData(dia)}', 'Autorizado', extra: documento.text.trim()));
   }
-  @override Widget build(BuildContext context) => AlertDialog(title: const Text('Novo visitante'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: nome, decoration: _decoracao('Nome do visitante')), const SizedBox(height: 12), TextField(controller: documento, decoration: _decoracao('Documento (opcional)')), const SizedBox(height: 12), OutlinedButton.icon(onPressed: escolherDia, icon: const Icon(Icons.calendar_today_outlined), label: Text(_formatar(dia)))])), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')), FilledButton(onPressed: autorizar, child: const Text('Autorizar'))]);
+  @override Widget build(BuildContext context) => AlertDialog(title: const Text('Novo visitante'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [TextField(controller: nome, decoration: _decoracao('Nome do visitante')), const SizedBox(height: 12), TextField(controller: documento, decoration: _decoracao('Documento (opcional)')), const SizedBox(height: 12), OutlinedButton.icon(onPressed: escolherDia, icon: const Icon(Icons.calendar_today_outlined), label: Text(formatarData(dia)))])), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')), FilledButton(onPressed: autorizar, child: const Text('Autorizar'))]);
 }
 
 class _ManutencaoPage extends StatefulWidget {const _ManutencaoPage(); @override State<_ManutencaoPage> createState() => _ManutencaoPageState();}

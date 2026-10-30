@@ -305,22 +305,24 @@ class HelpFooter extends StatelessWidget {
                     color: AppColors.textMuted,
                   ),
                   SizedBox(width: 6),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: 'Precisa de ajuda? ',
-                          style: AppText.caption,
-                        ),
-                        TextSpan(
-                          text: 'Fale com a portaria',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.primary,
+                  Flexible(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: 'Precisa de ajuda? ',
+                            style: AppText.caption,
                           ),
-                        ),
-                      ],
+                          TextSpan(
+                            text: 'Fale com a portaria',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],

@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
 
 import 'package:siscon_mobile/core/theme/app_theme.dart';
+import 'package:siscon_mobile/core/utils/formatadores.dart';
+import 'package:siscon_mobile/data/app_store.dart';
 import 'package:siscon_mobile/data/mock_data.dart';
 import 'package:siscon_mobile/data/models.dart';
 import 'package:siscon_mobile/shared/widgets/siscon_widgets.dart';
+
+const _tituloDaLista = TextStyle(
+  fontSize: 13,
+  fontWeight: FontWeight.w700,
+  color: AppColors.textStrong,
+);
 
 class AvisosPage extends StatefulWidget {
   const AvisosPage({super.key});
@@ -17,9 +25,14 @@ class _AvisosPageState extends State<AvisosPage> {
 
   @override
   Widget build(BuildContext context) {
+    final agora = AppStore.instance.agora;
     final todos = MockData.avisos;
-    final naoLidos = todos.where((a) => a.novo).toList();
+    final naoLidos = todos.where((a) => a.naoLido(agora)).toList();
     final exibidos = _somenteNaoLidos ? naoLidos : todos;
+    final proximos = exibidos.where((a) => !a.encerrado(agora)).toList()
+      ..sort((a, b) => a.data.compareTo(b.data));
+    final encerrados = exibidos.where((a) => a.encerrado(agora)).toList()
+      ..sort((a, b) => b.data.compareTo(a.data));
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -47,14 +60,15 @@ class _AvisosPageState extends State<AvisosPage> {
         const SizedBox(height: 16),
 
         // Filtros
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
             _FilterChip(
               label: 'Todos · ${todos.length}',
               selected: !_somenteNaoLidos,
               onTap: () => setState(() => _somenteNaoLidos = false),
             ),
-            const SizedBox(width: 8),
             _FilterChip(
               label: 'Não lidos · ${naoLidos.length}',
               selected: _somenteNaoLidos,
@@ -65,33 +79,41 @@ class _AvisosPageState extends State<AvisosPage> {
         const SizedBox(height: 20),
 
         // Seção
-        const Row(
+        Row(
           children: [
-            Expanded(
-              child: Text(
-                'Próximos acontecimentos',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textStrong,
-                ),
-              ),
+            const Expanded(
+              child: Text('Próximos acontecimentos', style: _tituloDaLista),
             ),
-            Text('Outubro 2026', style: AppText.caption),
+            Text(mesEAno(agora), style: AppText.caption),
           ],
         ),
         const SizedBox(height: 12),
 
-        if (exibidos.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 32),
+        if (proximos.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
             child: Center(
-              child: Text('Nenhum aviso não lido.', style: AppText.body),
+              child: Text(
+                _somenteNaoLidos
+                    ? 'Nenhum aviso não lido.'
+                    : 'Nenhum acontecimento próximo.',
+                style: AppText.body,
+              ),
             ),
           ),
-        for (final aviso in exibidos) ...[
-          _AvisoCard(aviso: aviso),
+        for (final aviso in proximos) ...[
+          _AvisoCard(aviso: aviso, agora: agora),
           const SizedBox(height: 12),
+        ],
+
+        if (encerrados.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          const Text('Encerrados', style: _tituloDaLista),
+          const SizedBox(height: 12),
+          for (final aviso in encerrados) ...[
+            _AvisoCard(aviso: aviso, agora: agora),
+            const SizedBox(height: 12),
+          ],
         ],
 
         const SizedBox(height: 4),
@@ -147,19 +169,22 @@ class _FilterChip extends StatelessWidget {
 }
 
 class _AvisoCard extends StatelessWidget {
-  const _AvisoCard({required this.aviso});
+  const _AvisoCard({required this.aviso, required this.agora});
 
   final Aviso aviso;
+  final DateTime agora;
 
   @override
   Widget build(BuildContext context) {
+    final destaque = aviso.destaque && !aviso.encerrado(agora);
+
     return Material(
-      color: aviso.destaque ? aviso.corSoft : AppColors.surface,
+      color: destaque ? aviso.corSoft : AppColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: aviso.destaque
+          color: destaque
               ? aviso.cor.withValues(alpha: 0.3)
               : AppColors.border,
         ),
@@ -186,7 +211,7 @@ class _AvisoCard extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: aviso.destaque
+                              color: destaque
                                   ? Colors.white
                                   : aviso.corSoft,
                               borderRadius: BorderRadius.circular(20),
@@ -202,7 +227,7 @@ class _AvisoCard extends StatelessWidget {
                             ),
                           ),
                           const Spacer(),
-                          if (aviso.novo) const NewDot(),
+                          if (aviso.naoLido(agora)) const NewDot(),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -211,8 +236,8 @@ class _AvisoCard extends StatelessWidget {
                       Row(
                         children: [
                           DateBox(
-                            month: aviso.mes,
-                            day: aviso.dia,
+                            month: mesAbreviado(aviso.data),
+                            day: formatarDia(aviso.data),
                             color: aviso.cor,
                           ),
                           const SizedBox(width: 12),
@@ -221,7 +246,7 @@ class _AvisoCard extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  aviso.diaSemana,
+                                  diaDaSemana(aviso.data),
                                   style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,

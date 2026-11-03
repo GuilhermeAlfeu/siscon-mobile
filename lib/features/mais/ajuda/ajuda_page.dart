@@ -12,7 +12,7 @@ class AjudaPage extends StatelessWidget {
         'Em Mais > Visitantes, selecione Novo visitante e preencha os dados.',
     'Como acompanho uma manutenção?':
         'Em Mais > Manutenção, abra sua solicitação para ver o status local.',
-    'Os dados estão sincronizados?': 'Ainda não. Esta versão funciona com dados em memória e não possui backend.',
+    'Os dados estão sincronizados?': 'Ainda não. Os dados ficam salvos só neste aparelho, porque esta versão não possui backend.',
   };
 
   @override

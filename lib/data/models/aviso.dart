@@ -1,9 +1,11 @@
 import 'package:siscon_mobile/core/utils/formatadores.dart';
+import 'package:siscon_mobile/data/models/json.dart';
 
 enum CategoriaAviso {
   manutencao('MANUTENÇÃO'),
   reuniao('REUNIÃO'),
-  areasComuns('ÁREAS COMUNS');
+  areasComuns('ÁREAS COMUNS'),
+  portaria('PORTARIA');
 
   const CategoriaAviso(this.rotulo);
 
@@ -24,7 +26,23 @@ class Aviso {
     this.resumo,
     this.novo = false,
     this.destaque = false,
+    this.criadoNoApp = false,
   });
+
+  factory Aviso.deJson(Json json) => Aviso(
+    id: json['id'] as String,
+    categoria: CategoriaAviso.values.byName(json['categoria'] as String),
+    titulo: json['titulo'] as String,
+    data: DateTime.parse(json['data'] as String),
+    horario: json['horario'] as String,
+    descricao: json['descricao'] as String,
+    local: json['local'] as String,
+    publicadoEm: DateTime.parse(json['publicadoEm'] as String),
+    origem: json['origem'] as String,
+    resumo: json['resumo'] as String?,
+    novo: json['novo'] as bool,
+    criadoNoApp: true,
+  );
 
   final String id;
   final CategoriaAviso categoria;
@@ -42,8 +60,25 @@ class Aviso {
   final bool novo;
   final bool destaque;
 
+  /// Publicado pela portaria ou pelo síndico no app; pode ser excluído.
+  final bool criadoNoApp;
+
   bool encerrado(DateTime agora) => diasEntre(agora, data) < 0;
 
   /// Situação inicial; a leitura feita pelo morador fica no `AppStore`.
   bool naoLido(DateTime agora) => novo && !encerrado(agora);
+
+  Json paraJson() => {
+    'id': id,
+    'categoria': categoria.name,
+    'titulo': titulo,
+    'data': data.toIso8601String(),
+    'horario': horario,
+    'descricao': descricao,
+    'local': local,
+    'publicadoEm': publicadoEm.toIso8601String(),
+    'origem': origem,
+    'resumo': resumo,
+    'novo': novo,
+  };
 }

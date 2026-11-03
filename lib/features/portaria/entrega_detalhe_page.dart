@@ -21,6 +21,16 @@ class EntregaDetalhePage extends StatelessWidget {
     if (confirmado) AppStore.instance.cancelarEntrega(entrega);
   }
 
+  Future<void> _confirmar(BuildContext context, Entrega entrega) async {
+    final confirmado = await confirmarAcao(
+      context,
+      titulo: 'Confirmar recebimento',
+      mensagem: 'Confirme apenas depois de conferir o pedido. O código não autoriza a entrada de ninguém.',
+      acao: 'Confirmar',
+    );
+    if (confirmado) AppStore.instance.confirmarRecebimento(entrega);
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = AppStore.instance;
@@ -54,10 +64,16 @@ class EntregaDetalhePage extends StatelessWidget {
             ),
             if (entrega.observacao.isNotEmpty)
               LinhaDeDetalhe('Observação', entrega.observacao),
-            if (entrega.temCodigo) ...[
+            if (entrega.codigoPara(store.perfilAtivo) != null) ...[
               _CodigoOculto(entrega: entrega),
               const SizedBox(height: 12),
             ],
+            if (store.podeConfirmarEntrega(entrega))
+              PrimaryButton(
+                label: 'Confirmar recebimento',
+                icon: Icons.check_circle_outline,
+                onPressed: () => _confirmar(context, entrega),
+              ),
             if (store.podeCancelarEntrega(entrega))
               OutlinedButton.icon(
                 onPressed: () => _cancelar(context, entrega),
@@ -71,7 +87,7 @@ class EntregaDetalhePage extends StatelessWidget {
               LinhaDeDetalhe(formatarDataEHora(evento.data), evento.descricao),
             const SizedBox(height: 4),
             const FaixaDemonstrativa(
-              'Registro de demonstração: a portaria ainda não recebe estes dados, e o recebimento só poderá ser confirmado por ela quando houver integração.',
+              'Registro de demonstração: sem login, a confirmação só existe no perfil Portaria deste aparelho, sem comunicação com uma portaria real.',
             ),
           ],
         );
@@ -113,7 +129,8 @@ class _CodigoOcultoState extends State<_CodigoOculto> {
 
   @override
   Widget build(BuildContext context) {
-    final codigo = widget.entrega.codigoPara(PerfilDeAcesso.morador);
+    final perfil = AppStore.instance.perfilAtivo;
+    final codigo = widget.entrega.codigoPara(perfil);
 
     return SisconCard(
       color: AppColors.primarySoft,
@@ -145,11 +162,12 @@ class _CodigoOcultoState extends State<_CodigoOculto> {
                 ),
                 label: Text(_visivel ? 'Ocultar código' : 'Mostrar código'),
               ),
-              TextButton.icon(
-                onPressed: _remover,
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Remover código'),
-              ),
+              if (perfil == PerfilDeAcesso.morador)
+                TextButton.icon(
+                  onPressed: _remover,
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Remover código'),
+                ),
             ],
           ),
         ],

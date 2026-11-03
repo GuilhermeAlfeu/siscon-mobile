@@ -97,6 +97,85 @@ abstract final class MockData {
     ),
   ];
 
+  /// Telefones de emergência são públicos; os demais são fictícios.
+  static const contatos = [
+    Contato(
+      id: 'contato-portaria',
+      nome: 'Portaria',
+      telefone: '(00) 0000-0000',
+      descricao: 'Número de exemplo',
+    ),
+    Contato(
+      id: 'contato-administracao',
+      nome: 'Administração',
+      telefone: '(00) 0000-0001',
+      descricao: 'Número de exemplo',
+    ),
+    Contato(
+      id: 'contato-policia',
+      nome: 'Polícia Militar',
+      telefone: '190',
+      descricao: 'Emergência',
+    ),
+    Contato(
+      id: 'contato-samu',
+      nome: 'SAMU',
+      telefone: '192',
+      descricao: 'Emergência',
+    ),
+    Contato(
+      id: 'contato-bombeiros',
+      nome: 'Corpo de Bombeiros',
+      telefone: '193',
+      descricao: 'Emergência',
+    ),
+  ];
+
+  static final lancamentos = [
+    Lancamento(
+      id: 'lancamento-1',
+      descricao: 'Taxas condominiais',
+      tipo: TipoLancamento.receita,
+      valorCentavos: 4110000,
+      mes: DateTime(2026, 10),
+    ),
+    Lancamento(
+      id: 'lancamento-2',
+      descricao: 'Folha da portaria',
+      tipo: TipoLancamento.despesa,
+      valorCentavos: 1850000,
+      mes: DateTime(2026, 10),
+    ),
+    Lancamento(
+      id: 'lancamento-3',
+      descricao: 'Água e energia das áreas comuns',
+      tipo: TipoLancamento.despesa,
+      valorCentavos: 920000,
+      mes: DateTime(2026, 10),
+    ),
+    Lancamento(
+      id: 'lancamento-4',
+      descricao: 'Manutenção dos jardins',
+      tipo: TipoLancamento.despesa,
+      valorCentavos: 310000,
+      mes: DateTime(2026, 10),
+    ),
+    Lancamento(
+      id: 'lancamento-5',
+      descricao: 'Taxas condominiais',
+      tipo: TipoLancamento.receita,
+      valorCentavos: 4035000,
+      mes: DateTime(2026, 9),
+    ),
+    Lancamento(
+      id: 'lancamento-6',
+      descricao: 'Folha da portaria',
+      tipo: TipoLancamento.despesa,
+      valorCentavos: 1850000,
+      mes: DateTime(2026, 9),
+    ),
+  ];
+
   static const espacos = [
     Espaco(
       tipo: TipoEspaco.churrasqueira,

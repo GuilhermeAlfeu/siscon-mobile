@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'package:siscon_mobile/core/navigation/app_routes.dart';
 import 'package:siscon_mobile/features/avisos/aviso_detalhe_page.dart';
+import 'package:siscon_mobile/features/avisos/novo_aviso_page.dart';
+import 'package:siscon_mobile/features/financas/prestacao_contas_page.dart';
+import 'package:siscon_mobile/features/mais/achados/achados_page.dart';
+import 'package:siscon_mobile/features/mais/achados/novo_achado_page.dart';
+import 'package:siscon_mobile/features/mais/contatos/contatos_page.dart';
 import 'package:siscon_mobile/features/financas/cobranca_detalhe_page.dart';
 import 'package:siscon_mobile/features/financas/pagamento_detalhe_page.dart';
 import 'package:siscon_mobile/features/mais/ajuda/ajuda_page.dart';
@@ -35,6 +40,11 @@ abstract final class AppRouter {
     AppRoutes.ajuda: ('Ajuda e suporte', AjudaPage()),
     AppRoutes.portaria: ('Central da Portaria', CentralPortariaPage()),
     AppRoutes.novaEntrega: ('Nova entrega', NovaEntregaPage()),
+    AppRoutes.contatos: ('Contatos úteis', ContatosPage()),
+    AppRoutes.achados: ('Achados e perdidos', AchadosPage()),
+    AppRoutes.novoAchado: ('Registrar item', NovoAchadoPage()),
+    AppRoutes.prestacaoContas: ('Prestação de contas', PrestacaoContasPage()),
+    AppRoutes.novoAviso: ('Novo aviso', NovoAvisoPage()),
   };
 
   static (String, Widget)? _detalhe(String? rota, String id) {

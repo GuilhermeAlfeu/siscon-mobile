@@ -291,17 +291,30 @@ void main() {
       expect(find.text('Encomenda retirada'), findsNothing);
     });
 
-    testWidgets('simular encomenda aparece nos alertas', (tester) async {
+    testWidgets('encomenda registrada pela portaria aparece nos alertas', (
+      tester,
+    ) async {
       await abrirApp(tester);
+      store.escolherPerfil(PerfilDeAcesso.portaria);
       await irPara(tester, AppRoutes.encomendas);
 
-      await tester.tap(find.text('Simular nova encomenda'));
+      await tester.tap(find.text('Registrar encomenda'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Caixa da farmácia');
+      await tester.tap(find.text('Registrar'));
       await tester.pumpAndSettle();
 
       expect(
-        store.alertas.where((a) => a.detalhe == 'Encomenda de demonstração'),
+        store.alertas.where((a) => a.detalhe == 'Caixa da farmácia'),
         hasLength(1),
       );
+    });
+
+    testWidgets('morador não vê o registro de encomendas', (tester) async {
+      await abrirApp(tester);
+      await irPara(tester, AppRoutes.encomendas);
+
+      expect(find.text('Registrar encomenda'), findsNothing);
     });
 
     testWidgets('alerta abre a entrega e não mostra o código', (tester) async {

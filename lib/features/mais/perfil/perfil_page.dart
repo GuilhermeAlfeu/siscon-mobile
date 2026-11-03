@@ -96,7 +96,7 @@ class _PerfilPageState extends State<PerfilPage> {
       _email.text.trim(),
     );
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Perfil atualizado nesta sessão.')),
+      const SnackBar(content: Text('Perfil atualizado.')),
     );
   }
 

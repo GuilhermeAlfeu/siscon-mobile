@@ -6,7 +6,6 @@ import 'package:siscon_mobile/core/utils/formatadores.dart';
 import 'package:siscon_mobile/data/app_store.dart';
 import 'package:siscon_mobile/features/mais/encomendas/encomenda_detalhe_page.dart';
 import 'package:siscon_mobile/features/mais/widgets/mais_widgets.dart';
-import 'package:siscon_mobile/shared/widgets/detalhe_widgets.dart';
 
 class EncomendasPage extends StatelessWidget {
   const EncomendasPage({super.key});
@@ -56,6 +55,17 @@ class EncomendasPage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            if (Permissoes.registrarEncomendas(store.perfilAtivo)) ...[
+              FilledButton.icon(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => const _NovaEncomendaDialog(),
+                ),
+                icon: const Icon(Icons.add),
+                label: const Text('Registrar encomenda'),
+              ),
+              const SizedBox(height: 14),
+            ],
             const Text('Suas entregas', style: AppText.sectionTitle),
             const SizedBox(height: 12),
             ...pendentes.map((item) => _item(context, item)),
@@ -65,19 +75,50 @@ class EncomendasPage extends StatelessWidget {
               const SizedBox(height: 12),
               ...retiradas.map((item) => _item(context, item)),
             ],
-            const SizedBox(height: 16),
-            PainelDeSimulacao(
-              explicacao: 'Na vida real, quem registra encomendas é a portaria. Este botão só demonstra a chegada de uma encomenda.',
-              acoes: [
-                OutlinedButton(
-                  onPressed: store.simularNovaEncomenda,
-                  child: const Text('Simular nova encomenda'),
-                ),
-              ],
-            ),
           ],
         );
       },
+    );
+  }
+}
+
+class _NovaEncomendaDialog extends StatefulWidget {
+  const _NovaEncomendaDialog();
+
+  @override
+  State<_NovaEncomendaDialog> createState() => _NovaEncomendaDialogState();
+}
+
+class _NovaEncomendaDialogState extends State<_NovaEncomendaDialog> {
+  final _titulo = TextEditingController();
+
+  @override
+  void dispose() {
+    _titulo.dispose();
+    super.dispose();
+  }
+
+  void _salvar() {
+    if (_titulo.text.trim().isEmpty) return;
+    AppStore.instance.registrarEncomenda(_titulo.text.trim());
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Registrar encomenda'),
+      content: TextField(
+        controller: _titulo,
+        decoration: decoracaoCampo('Descrição da encomenda'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(onPressed: _salvar, child: const Text('Registrar')),
+      ],
     );
   }
 }

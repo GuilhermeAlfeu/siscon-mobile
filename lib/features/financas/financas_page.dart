@@ -130,6 +130,15 @@ class FinancasPage extends StatelessWidget {
             style: AppText.caption,
           ),
         ),
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton.icon(
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.prestacaoContas),
+            icon: const Icon(Icons.bar_chart_outlined),
+            label: const Text('Prestação de contas'),
+          ),
+        ),
         const HelpFooter(),
       ],
     );

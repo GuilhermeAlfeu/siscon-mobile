@@ -167,7 +167,7 @@ class InicioPage extends StatelessWidget {
                 const CircleIcon(
                   Icons.build_outlined,
                   color: AppColors.orange,
-                  background: Colors.white,
+                  background: AppColors.surface,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -175,9 +175,14 @@ class InicioPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        solicitacao.status == StatusSolicitacao.emAtendimento
-                            ? 'Sua solicitação está em atendimento'
-                            : 'Sua solicitação foi aberta',
+                        switch (solicitacao.status) {
+                          StatusSolicitacao.aberta =>
+                            'Sua solicitação foi aberta',
+                          StatusSolicitacao.emAtendimento =>
+                            'Sua solicitação está em atendimento',
+                          StatusSolicitacao.concluida =>
+                            'Sua solicitação foi concluída',
+                        },
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,

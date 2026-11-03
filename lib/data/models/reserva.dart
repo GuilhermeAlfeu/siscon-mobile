@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart' show TimeOfDay;
 
+import 'package:siscon_mobile/data/models/json.dart';
+
 enum TipoEspaco { churrasqueira, salaoDeFestas, quadra }
 
 class Espaco {
@@ -33,6 +35,16 @@ class Espaco {
 class Reserva {
   Reserva(this.espaco, this.data, this.inicio, this.fim);
 
+  factory Reserva.deJson(Json json) => Reserva(
+    json['espaco'] as String,
+    DateTime.parse(json['data'] as String),
+    _horaDe(json['inicio'] as int),
+    _horaDe(json['fim'] as int),
+  );
+
+  static TimeOfDay _horaDe(int minutos) =>
+      TimeOfDay(hour: minutos ~/ 60, minute: minutos % 60);
+
   final String espaco;
   final DateTime data;
   final TimeOfDay inicio;
@@ -51,4 +63,11 @@ class Reserva {
 
   DateTime _em(TimeOfDay hora) =>
       DateTime(data.year, data.month, data.day, hora.hour, hora.minute);
+
+  Json paraJson() => {
+    'espaco': espaco,
+    'data': data.toIso8601String(),
+    'inicio': inicio.hour * 60 + inicio.minute,
+    'fim': fim.hour * 60 + fim.minute,
+  };
 }

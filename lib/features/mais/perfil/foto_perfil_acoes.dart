@@ -1,11 +1,8 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 
-import 'package:siscon_mobile/core/services/seletor_de_imagem.dart';
-import 'package:siscon_mobile/core/services/servicos.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
 import 'package:siscon_mobile/data/app_store.dart';
+import 'package:siscon_mobile/shared/widgets/campo_de_foto.dart';
 import 'package:siscon_mobile/shared/widgets/detalhe_widgets.dart';
 
 void _avisar(BuildContext context, String mensagem) {
@@ -54,13 +51,7 @@ Future<void> gerenciarFotoPerfil(BuildContext context) async {
 enum _AcaoFoto { trocar, remover }
 
 Future<void> _escolherFoto(BuildContext context) async {
-  final Uint8List? bytes;
-  try {
-    bytes = await Servicos.seletorDeImagem.selecionarDaGaleria();
-  } on FalhaAoSelecionarImagem catch (falha) {
-    if (context.mounted) _avisar(context, falha.mensagem);
-    return;
-  }
+  final bytes = await escolherImagem(context);
   if (bytes == null || !context.mounted) return;
 
   final confirmada = await showDialog<bool>(
@@ -71,7 +62,7 @@ Future<void> _escolherFoto(BuildContext context) async {
         heightFactor: 1,
         child: ClipOval(
           child: Image.memory(
-            bytes!,
+            bytes,
             width: 180,
             height: 180,
             fit: BoxFit.cover,

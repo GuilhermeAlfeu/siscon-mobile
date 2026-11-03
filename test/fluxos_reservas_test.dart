@@ -88,7 +88,7 @@ void main() {
     await tester.tap(find.text('Cancelar reserva').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Nenhuma reserva criada nesta sessão.'), findsOneWidget);
+    expect(find.text('Nenhuma reserva criada.'), findsOneWidget);
     expect(store.proximaReserva, isNull);
 
     await tester.tapAt(const Offset(200, 20));

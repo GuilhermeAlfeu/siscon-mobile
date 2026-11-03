@@ -3,6 +3,7 @@ library;
 
 export 'alerta.dart';
 export 'aviso.dart';
+export 'comunidade.dart';
 export 'entrega.dart';
 export 'financeiro.dart';
 export 'perfil_de_acesso.dart';

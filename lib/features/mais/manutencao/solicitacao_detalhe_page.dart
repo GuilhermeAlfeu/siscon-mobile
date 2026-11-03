@@ -20,6 +20,7 @@ class SolicitacaoDetalhePage extends StatelessWidget {
       builder: (context, _) {
         final item = store.solicitacaoPorId(id);
         if (item == null) return const ItemNaoEncontrado();
+        final foto = item.foto;
 
         return ListView(
           padding: const EdgeInsets.all(20),
@@ -35,13 +36,37 @@ class SolicitacaoDetalhePage extends StatelessWidget {
             LinhaDeDetalhe('Local', item.local),
             LinhaDeDetalhe('Aberta em', formatarData(item.criadaEm)),
             LinhaDeDetalhe('Descrição', item.descricao),
+            if (foto != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.memory(foto, height: 200, fit: BoxFit.cover),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (Permissoes.atualizarSolicitacoes(store.perfilAtivo)) ...[
+              const Text('Atualizar andamento', style: AppText.sectionTitle),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final status in StatusSolicitacao.values)
+                    if (status != item.status)
+                      OutlinedButton(
+                        onPressed: () =>
+                            store.atualizarSolicitacao(item, status),
+                        child: Text(status.rotulo),
+                      ),
+                ],
+              ),
+              const SizedBox(height: 12),
+            ],
             const SizedBox(height: 8),
             const Text('Histórico', style: AppText.sectionTitle),
             const SizedBox(height: 10),
             for (final evento in item.historico) _Evento(evento),
             const SizedBox(height: 8),
             const FaixaDemonstrativa(
-              'O andamento real depende da administração. Esta versão não recebe atualizações, e o status só muda quando houver integração.',
+              'Dados de demonstração. Sem login, o andamento só muda no perfil Síndico deste aparelho.',
             ),
           ],
         );

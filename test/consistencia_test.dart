@@ -189,7 +189,7 @@ void main() {
       expect(find.text('Bom dia, Ana.'), findsOneWidget);
 
       store.relogio = () => DateTime(2026, 10, 30, 19);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
 

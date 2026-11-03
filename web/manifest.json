@@ -1,11 +1,11 @@
 {
-    "name": "siscon_mobile",
-    "short_name": "siscon_mobile",
+    "name": "SISCON",
+    "short_name": "SISCON",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#1D4ED8",
+    "theme_color": "#1D4ED8",
+    "description": "SISCON: gestão do seu condomínio.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -40,7 +40,7 @@ class EntregasPage extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             if (store.entregas.isEmpty)
-              const ListaVazia('Nenhuma entrega registrada nesta sessão.'),
+              const ListaVazia('Nenhuma entrega registrada.'),
             if (aguardando.isNotEmpty) ...[
               const Text('Aguardando', style: AppText.sectionTitle),
               const SizedBox(height: 10),

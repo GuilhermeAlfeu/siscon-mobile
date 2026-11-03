@@ -12,6 +12,11 @@ abstract final class AppRoutes {
   static const ajuda = '/mais/ajuda';
   static const portaria = '/portaria';
   static const novaEntrega = '/portaria/entregas/nova';
+  static const contatos = '/mais/contatos';
+  static const achados = '/mais/achados';
+  static const novoAchado = '/mais/achados/novo';
+  static const prestacaoContas = '/financas/prestacao-de-contas';
+  static const novoAviso = '/avisos/novo';
 
   // Telas de detalhes: recebem o id do item em `arguments`.
   static const avisoDetalhe = '/avisos/detalhe';

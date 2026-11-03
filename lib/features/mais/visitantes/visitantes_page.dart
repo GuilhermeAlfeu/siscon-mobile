@@ -78,7 +78,7 @@ class _VisitantesPageState extends State<VisitantesPage> {
             ),
             const SizedBox(height: 14),
             if (porData.isEmpty)
-              const ListaVazia('Nenhuma autorização cadastrada nesta sessão.'),
+              const ListaVazia('Nenhuma autorização cadastrada.'),
             if (validas.isNotEmpty) ...[
               const Text('Próximas visitas', style: AppText.sectionTitle),
               const SizedBox(height: 10),

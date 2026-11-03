@@ -37,7 +37,7 @@ class _ManutencaoPageState extends State<ManutencaoPage> {
           ),
           const SizedBox(height: 14),
           if (_store.solicitacoes.isEmpty)
-            const ListaVazia('Nenhuma solicitação cadastrada nesta sessão.'),
+            const ListaVazia('Nenhuma solicitação cadastrada.'),
           ..._store.solicitacoes.reversed.map(
             (item) => MaisPanel(
               child: ListTile(

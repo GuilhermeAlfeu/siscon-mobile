@@ -1,39 +1,62 @@
 import 'package:flutter/material.dart';
 
+/// Cor com versão clara e escura. Continua sendo `const`, então as telas não
+/// precisam mudar: o tom é escolhido na hora de desenhar, conforme [escuro].
+/// O `SisconApp` recria a árvore de widgets quando o modo muda.
+class CorTematica extends Color {
+  const CorTematica(this._claro, this._escuro) : super(_claro);
+
+  static bool escuro = false;
+
+  final int _claro;
+  final int _escuro;
+
+  Color get _atual => Color(escuro ? _escuro : _claro);
+
+  @override
+  double get a => _atual.a;
+  @override
+  double get r => _atual.r;
+  @override
+  double get g => _atual.g;
+  @override
+  double get b => _atual.b;
+}
+
 /// Paleta: azul vibrante com acentos quentes.
 abstract final class AppColors {
   // Base
-  static const background = Color(0xFFF3F6FD);
-  static const surface = Colors.white;
-  static const border = Color(0xFFE1E7F2);
-  static const textStrong = Color(0xFF111C3A);
-  static const textMuted = Color(0xFF66728A);
+  static const background = CorTematica(0xFFF3F6FD, 0xFF0E1424);
+  static const surface = CorTematica(0xFFFFFFFF, 0xFF182238);
+  static const border = CorTematica(0xFFE1E7F2, 0xFF2A3654);
+  static const textStrong = CorTematica(0xFF111C3A, 0xFFE8EDF8);
+  static const textMuted = CorTematica(0xFF66728A, 0xFF9AA6BF);
 
   // Azul (identidade)
-  static const primary = Color(0xFF1D4ED8);
-  static const primarySoft = Color(0xFFE6EEFF);
-  static const primaryBadge = Color(0xFFD3E1FF);
+  static const primary = CorTematica(0xFF1D4ED8, 0xFF5B8DEF);
+  static const primarySoft = CorTematica(0xFFE6EEFF, 0xFF1E2E52);
+  static const primaryBadge = CorTematica(0xFFD3E1FF, 0xFF27386A);
   static const gradientStart = Color(0xFF1D4ED8);
   static const gradientEnd = Color(0xFF0284C7);
 
   // Destaque (coral): "Novo", botão principal, progresso
   static const accent = Color(0xFFFF6B4A);
-  static const accentSoft = Color(0xFFFFE9E3);
-  static const accentDark = Color(0xFFC2410C);
+  static const accentSoft = CorTematica(0xFFFFE9E3, 0xFF3D2420);
+  static const accentDark = CorTematica(0xFFC2410C, 0xFFFF9C80);
 
   // Status
-  static const success = Color(0xFF16A34A);
-  static const successSoft = Color(0xFFDCFCE7);
-  static const successDark = Color(0xFF15803D);
+  static const success = CorTematica(0xFF16A34A, 0xFF34C46A);
+  static const successSoft = CorTematica(0xFFDCFCE7, 0xFF16372A);
+  static const successDark = CorTematica(0xFF15803D, 0xFF5EDB8A);
   static const warning = Color(0xFFF59E0B);
-  static const warningSoft = Color(0xFFFEF3C7);
-  static const warningDark = Color(0xFFB45309);
+  static const warningSoft = CorTematica(0xFFFEF3C7, 0xFF3A2F14);
+  static const warningDark = CorTematica(0xFFB45309, 0xFFF4B860);
 
   // Categorias
-  static const purple = Color(0xFF7C3AED);
-  static const purpleSoft = Color(0xFFEDE9FE);
-  static const orange = Color(0xFFEA580C);
-  static const orangeSoft = Color(0xFFFFEDD5);
+  static const purple = CorTematica(0xFF7C3AED, 0xFFA78BFA);
+  static const purpleSoft = CorTematica(0xFFEDE9FE, 0xFF2C2350);
+  static const orange = CorTematica(0xFFEA580C, 0xFFFB8B4C);
+  static const orangeSoft = CorTematica(0xFFFFEDD5, 0xFF3A2A1A);
 
   static const heroGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -71,10 +94,7 @@ abstract final class AppText {
     color: AppColors.textMuted,
     height: 1.4,
   );
-  static const caption = TextStyle(
-    fontSize: 12,
-    color: AppColors.textMuted,
-  );
+  static const caption = TextStyle(fontSize: 12, color: AppColors.textMuted);
   static const link = TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w600,
@@ -83,14 +103,18 @@ abstract final class AppText {
 }
 
 abstract final class AppTheme {
-  static ThemeData get light {
+  /// Monta o tema do modo atual; as cores já seguem [CorTematica.escuro].
+  static ThemeData get atual {
+    final brilho = CorTematica.escuro ? Brightness.dark : Brightness.light;
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
+      brightness: brilho,
       primary: AppColors.primary,
       surface: AppColors.surface,
     );
     return ThemeData(
       useMaterial3: true,
+      brightness: brilho,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
       dividerColor: AppColors.border,

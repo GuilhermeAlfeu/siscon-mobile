@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:siscon_mobile/data/app_store.dart';
+import 'package:siscon_mobile/core/services/estado_local_storage.dart';
 import 'package:siscon_mobile/core/services/foto_perfil_storage.dart';
 import 'package:siscon_mobile/core/services/servicos.dart';
 import 'package:siscon_mobile/data/repositories/mock_siscon_repository.dart';
@@ -22,11 +24,25 @@ class FotoEmMemoria implements FotoPerfilStorage {
   Future<void> salvar(Uint8List novos) async => bytes = novos;
 }
 
+class EstadoEmMemoria implements EstadoLocalStorage {
+  Map<String, dynamic>? salvo;
+
+  @override
+  Future<Map<String, dynamic>?> carregar() async => salvo;
+
+  // Passa por JSON para testar a mesma conversão do arquivo real.
+  @override
+  Future<void> salvar(Map<String, dynamic> estado) async =>
+      salvo = jsonDecode(jsonEncode(estado)) as Map<String, dynamic>;
+}
+
 /// Devolve o store ao estado inicial antes de cada teste.
 void carregarDadosAntesDeCadaTeste() {
   setUp(() {
+    final store = AppStore.instance..persistenciaAtiva = false;
     Servicos.fotoPerfil = FotoEmMemoria();
-    return AppStore.instance.carregar(MockSisconRepository());
+    Servicos.estadoLocal = EstadoEmMemoria();
+    return store.carregar(MockSisconRepository());
   });
 }
 

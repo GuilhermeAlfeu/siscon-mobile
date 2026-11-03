@@ -11,6 +11,12 @@ class MockSisconRepository implements SisconRepository {
   Future<List<Entrega>> buscarEntregas() async => [];
 
   @override
+  Future<List<Contato>> buscarContatos() async => MockData.contatos;
+
+  @override
+  Future<List<Lancamento>> buscarLancamentos() async => MockData.lancamentos;
+
+  @override
   Future<RegrasDeRecebimento> buscarRegrasDeRecebimento() async =>
       MockData.regrasDeRecebimento;
 

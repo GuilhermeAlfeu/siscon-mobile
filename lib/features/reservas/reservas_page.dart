@@ -12,7 +12,7 @@ class ReservasPage extends StatefulWidget {
 }
 
 class _ReservasPageState extends State<ReservasPage> {
-  static const _azul = Color(0xFF204CAB);
+  static const _azul = CorTematica(0xFF204CAB, 0xFF5B8DEF);
 
   static IconData _iconeDe(TipoEspaco tipo) => switch (tipo) {
     TipoEspaco.churrasqueira => Icons.local_fire_department_outlined,
@@ -92,7 +92,7 @@ class _ReservasPageState extends State<ReservasPage> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Minhas reservas', style: AppText.sectionTitle),
         const SizedBox(height: 12),
-        if (_reservas.isEmpty) const Text('Nenhuma reserva criada nesta sessão.', style: AppText.body),
+        if (_reservas.isEmpty) const Text('Nenhuma reserva criada.', style: AppText.body),
         ..._reservas.map((r) => ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.event_available_outlined, color: _azul),
@@ -128,9 +128,9 @@ class _ReservasPageState extends State<ReservasPage> {
           if (proxima != null) const Flexible(child: Text('● Demonstração', style: TextStyle(color: _azul, fontSize: 11))),
         ]),
         const SizedBox(height: 12),
-        if (proxima == null) const Text('Você ainda não tem reservas nesta sessão.', style: AppText.body)
+        if (proxima == null) const Text('Você ainda não tem reservas.', style: AppText.body)
         else Row(children: [
-          Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)), child: Column(children: [Text(formatarDia(proxima.data), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: _azul)), Text('${mesAbreviado(proxima.data)}/${proxima.data.year}', style: AppText.caption)])),
+          Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)), child: Column(children: [Text(formatarDia(proxima.data), style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: _azul)), Text('${mesAbreviado(proxima.data)}/${proxima.data.year}', style: AppText.caption)])),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(proxima.espaco, style: AppText.cardTitle), Text(formatarData(proxima.data), style: AppText.caption), Text(formatarIntervalo(proxima.inicio, proxima.fim), style: AppText.caption)])),
         ]),
@@ -143,7 +143,7 @@ class _ReservasPageState extends State<ReservasPage> {
       const Text('Escolha um espaço para ver as datas disponíveis.', style: AppText.caption),
       const SizedBox(height: 12),
       ..._espacos.map((espaco) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Container(
-        padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.white, border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(16)),
+        padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: AppColors.surface, border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(16)),
         child: Column(children: [
           Row(children: [Container(width: 42, height: 42, decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(12)), child: Icon(_iconeDe(espaco.tipo), color: _azul)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(espaco.nome, style: AppText.cardTitle), Text(espaco.descricao, style: AppText.caption)]))]),
           const SizedBox(height: 10),

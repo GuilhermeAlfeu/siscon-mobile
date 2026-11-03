@@ -4,16 +4,29 @@ import 'package:flutter/material.dart';
 
 import 'package:siscon_mobile/core/services/servicos.dart';
 import 'package:siscon_mobile/core/utils/formatadores.dart';
+import 'package:siscon_mobile/data/estado/estado_da_comunidade.dart';
 import 'package:siscon_mobile/data/estado/estado_de_entregas.dart';
+import 'package:siscon_mobile/data/models/json.dart';
 import 'package:siscon_mobile/data/models/models.dart';
 import 'package:siscon_mobile/data/repositories/siscon_repository.dart';
 
 export 'package:siscon_mobile/data/models/models.dart';
 
 /// Estado demonstrativo em memória: não substitui uma API ou banco de dados.
-class AppStore extends ChangeNotifier with EstadoDeEntregas {
+class AppStore extends ChangeNotifier
+    with EstadoDeEntregas, EstadoDaComunidade {
   static final AppStore instance = AppStore._();
   AppStore._();
+
+  /// Perfil da demonstração; com login, virá da conta da pessoa.
+  @override
+  PerfilDeAcesso perfilAtivo = PerfilDeAcesso.morador;
+  bool modoEscuro = false;
+
+  /// Só depois de restaurar o estado as mudanças passam a ser gravadas.
+  bool persistenciaAtiva = false;
+  var _salvamentoAgendado = false;
+  Future<void> _ultimoSalvamento = Future.value();
 
   /// Fonte da hora atual; os testes substituem para fixar o momento.
   DateTime Function() relogio = DateTime.now;
@@ -64,6 +77,11 @@ class AppStore extends ChangeNotifier with EstadoDeEntregas {
     solicitacoes = [...await repositorio.buscarSolicitacoes()];
     mensagens = [...await repositorio.buscarMensagens()];
     preferencias = {...await repositorio.buscarPreferencias()};
+    contatos = [...await repositorio.buscarContatos()];
+    lancamentos = [...await repositorio.buscarLancamentos()];
+    achados = [];
+    perfilAtivo = PerfilDeAcesso.morador;
+    modoEscuro = false;
     _leituras.clear();
     // Retiradas anteriores não são novidade.
     _alertasVistos
@@ -74,6 +92,183 @@ class AppStore extends ChangeNotifier with EstadoDeEntregas {
             .map((e) => 'encomenda:${e.id}:retirada'),
       );
     notifyListeners();
+  }
+
+  /// Recupera o que foi feito em sessões anteriores e liga a gravação.
+  /// Um estado ilegível é ignorado, sem aplicar nada pela metade.
+  Future<void> restaurarEstadoSalvo() async {
+    final salvo = await Servicos.estadoLocal.carregar();
+    try {
+      if (salvo != null) _aplicar(salvo);
+    } on Object {
+      debugPrint('Estado salvo ignorado por estar em formato inesperado.');
+    }
+    persistenciaAtiva = true;
+    super.notifyListeners();
+  }
+
+  void _aplicar(Json salvo) {
+    final reservasSalvas = listaDeJson(salvo['reservas'], Reserva.deJson);
+    final encomendasSalvas = listaDeJson(salvo['encomendas'], Encomenda.deJson);
+    final entregasSalvas = listaDeJson(salvo['entregas'], Entrega.deJson);
+    final visitantesSalvos = listaDeJson(salvo['visitantes'], Visitante.deJson);
+    final solicitacoesSalvas = listaDeJson(
+      salvo['solicitacoes'],
+      Solicitacao.deJson,
+    );
+    final mensagensSalvas = listaDeJson(salvo['mensagens'], Mensagem.deJson);
+    final contatosSalvos = listaDeJson(salvo['contatos'], Contato.deJson);
+    final achadosSalvos = listaDeJson(salvo['achados'], Achado.deJson);
+    final lancamentosSalvos = listaDeJson(
+      salvo['lancamentos'],
+      Lancamento.deJson,
+    );
+    final avisosSalvos = listaDeJson(salvo['avisosCriados'], Aviso.deJson);
+    final perfil = PerfilDeAcesso.values.byName(salvo['perfil'] as String);
+    final novoUsuario = Usuario(
+      nome: salvo['nome'] as String,
+      iniciais: salvo['iniciais'] as String,
+      unidades: usuario.unidades,
+    );
+
+    usuario = novoUsuario;
+    telefone = salvo['telefone'] as String;
+    email = salvo['email'] as String;
+    perfilAtivo = perfil;
+    modoEscuro = salvo['modoEscuro'] as bool;
+    _ultimoId = salvo['ultimoId'] as int;
+    reservas = reservasSalvas;
+    encomendas = encomendasSalvas;
+    entregas = entregasSalvas;
+    visitantes = visitantesSalvos;
+    solicitacoes = solicitacoesSalvas;
+    mensagens = mensagensSalvas;
+    contatos = contatosSalvos;
+    achados = achadosSalvos;
+    lancamentos = lancamentosSalvos;
+    avisos = [...avisos, ...avisosSalvos];
+    preferencias = (salvo['preferencias'] as Map).cast<String, bool>();
+    _leituras
+      ..clear()
+      ..addAll((salvo['leituras'] as Map).cast<String, bool>());
+    _alertasVistos
+      ..clear()
+      ..addAll((salvo['alertasVistos'] as List).cast<String>());
+  }
+
+  Json get _estadoParaSalvar => {
+    'versao': 1,
+    'nome': usuario.nome,
+    'iniciais': usuario.iniciais,
+    'telefone': telefone,
+    'email': email,
+    'perfil': perfilAtivo.name,
+    'modoEscuro': modoEscuro,
+    'ultimoId': _ultimoId,
+    'reservas': reservas.map((r) => r.paraJson()).toList(),
+    'encomendas': encomendas.map((e) => e.paraJson()).toList(),
+    'entregas': entregas.map((e) => e.paraJson()).toList(),
+    'visitantes': visitantes.map((v) => v.paraJson()).toList(),
+    'solicitacoes': solicitacoes.map((s) => s.paraJson()).toList(),
+    'mensagens': mensagens.map((m) => m.paraJson()).toList(),
+    'contatos': contatos.map((c) => c.paraJson()).toList(),
+    'achados': achados.map((a) => a.paraJson()).toList(),
+    'lancamentos': lancamentos.map((l) => l.paraJson()).toList(),
+    'avisosCriados': avisos
+        .where((a) => a.criadoNoApp)
+        .map((a) => a.paraJson())
+        .toList(),
+    'preferencias': preferencias,
+    'leituras': _leituras,
+    'alertasVistos': _alertasVistos.toList(),
+  };
+
+  /// Toda mudança do app passa por aqui; várias seguidas gravam uma vez só.
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    if (!persistenciaAtiva || _salvamentoAgendado) return;
+    _salvamentoAgendado = true;
+    _ultimoSalvamento = _ultimoSalvamento.then((_) async {
+      await Future<void>.delayed(Duration.zero);
+      _salvamentoAgendado = false;
+      try {
+        await Servicos.estadoLocal.salvar(_estadoParaSalvar);
+      } on Exception {
+        // Sem espaço ou sem acesso: o app segue funcionando em memória.
+      }
+    });
+  }
+
+  /// Conclui quando tudo o que foi alterado estiver gravado.
+  Future<void> aguardarSalvamento() => _ultimoSalvamento;
+
+  void escolherPerfil(PerfilDeAcesso perfil) {
+    perfilAtivo = perfil;
+    notifyListeners();
+  }
+
+  void alternarModoEscuro(bool ativo) {
+    modoEscuro = ativo;
+    notifyListeners();
+  }
+
+  /// Portaria publica como PORTARIA; o síndico, como ADMINISTRAÇÃO.
+  Aviso? publicarAviso({
+    required CategoriaAviso categoria,
+    required String titulo,
+    required DateTime data,
+    required String horario,
+    required String descricao,
+    required String local,
+  }) {
+    if (!Permissoes.publicarAvisos(perfilAtivo)) return null;
+    final portaria = perfilAtivo == PerfilDeAcesso.portaria;
+    final aviso = Aviso(
+      id: novoId('aviso'),
+      categoria: portaria ? CategoriaAviso.portaria : categoria,
+      titulo: titulo,
+      data: data,
+      horario: horario,
+      descricao: descricao,
+      local: local,
+      publicadoEm: agora,
+      origem: portaria ? 'PORTARIA' : 'ADMINISTRAÇÃO',
+      resumo: descricao,
+      novo: true,
+      criadoNoApp: true,
+    );
+    avisos.add(aviso);
+    notifyListeners();
+    return aviso;
+  }
+
+  bool excluirAviso(Aviso aviso) {
+    if (!aviso.criadoNoApp || !Permissoes.publicarAvisos(perfilAtivo)) {
+      return false;
+    }
+    avisos.remove(aviso);
+    _leituras.remove(aviso.id);
+    notifyListeners();
+    return true;
+  }
+
+  /// O síndico registra o andamento, que entra no histórico da solicitação.
+  bool atualizarSolicitacao(Solicitacao item, StatusSolicitacao status) {
+    if (!Permissoes.atualizarSolicitacoes(perfilAtivo) ||
+        item.status == status) {
+      return false;
+    }
+    item
+      ..status = status
+      ..historico.add(
+        EventoSolicitacao(
+          data: agora,
+          descricao: '${status.rotulo} (perfil Síndico, demonstração)',
+        ),
+      );
+    notifyListeners();
+    return true;
   }
 
   String get nome => usuario.nome;
@@ -171,18 +366,19 @@ class AppStore extends ChangeNotifier with EstadoDeEntregas {
     notifyListeners();
   }
 
-  /// Demonstração: uma encomenda real só seria registrada pela portaria.
-  void simularNovaEncomenda() {
+  bool registrarEncomenda(String titulo) {
+    if (!Permissoes.registrarEncomendas(perfilAtivo)) return false;
     encomendas.add(
       Encomenda(
         id: novoId('encomenda'),
-        titulo: 'Encomenda de demonstração',
+        titulo: titulo,
         local: 'Portaria',
         recebidaEm: agora,
         status: StatusEncomenda.pendente,
       ),
     );
     notifyListeners();
+    return true;
   }
 
   Future<void> salvarFotoPerfil(Uint8List bytes) async {

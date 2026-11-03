@@ -103,6 +103,13 @@ String formatarMoeda(int centavos) {
   return 'R\$ $reais,${_doisDigitos(centavos % 100)}';
 }
 
+/// Lê valores como 1.234,56, 1234,5 ou 1234; null se o texto for inválido.
+int? centavosDeTexto(String texto) {
+  final limpo = texto.trim().replaceAll('.', '').replaceAll(',', '.');
+  final reais = double.tryParse(limpo);
+  return reais == null ? null : (reais * 100).round();
+}
+
 /// Dias de calendário entre duas datas, ignorando o horário.
 int diasEntre(DateTime inicio, DateTime fim) {
   final de = DateTime.utc(inicio.year, inicio.month, inicio.day);

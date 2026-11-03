@@ -21,7 +21,23 @@ class AvisosPage extends StatefulWidget {
 }
 
 class _AvisosPageState extends State<AvisosPage> {
+  final _busca = TextEditingController();
   bool _somenteNaoLidos = false;
+  CategoriaAviso? _categoria;
+
+  @override
+  void dispose() {
+    _busca.dispose();
+    super.dispose();
+  }
+
+  bool _corresponde(Aviso aviso) {
+    if (_categoria != null && aviso.categoria != _categoria) return false;
+    final termo = _busca.text.trim().toLowerCase();
+    return '${aviso.titulo} ${aviso.descricao} ${aviso.local}'
+        .toLowerCase()
+        .contains(termo);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +45,9 @@ class _AvisosPageState extends State<AvisosPage> {
     final agora = store.agora;
     final todos = store.avisos;
     final naoLidos = todos.where(store.avisoNaoLido).toList();
-    final exibidos = _somenteNaoLidos ? naoLidos : todos;
+    final exibidos = (_somenteNaoLidos ? naoLidos : todos)
+        .where(_corresponde)
+        .toList();
     final proximos = exibidos.where((a) => !a.encerrado(agora)).toList()
       ..sort((a, b) => a.data.compareTo(b.data));
     final encerrados = exibidos.where((a) => a.encerrado(agora)).toList()
@@ -58,7 +76,28 @@ class _AvisosPageState extends State<AvisosPage> {
           'Fique por dentro do que vai acontecer no seu condomínio.',
           style: AppText.body,
         ),
+        if (Permissoes.publicarAvisos(store.perfilAtivo)) ...[
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => Navigator.pushNamed(context, AppRoutes.novoAviso),
+            icon: const Icon(Icons.add),
+            label: const Text('Novo aviso'),
+          ),
+        ],
         const SizedBox(height: 16),
+
+        // Busca
+        TextField(
+          controller: _busca,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(
+            hintText: 'Buscar avisos',
+            prefixIcon: Icon(Icons.search),
+            border: OutlineInputBorder(),
+            isDense: true,
+          ),
+        ),
+        const SizedBox(height: 12),
 
         // Filtros
         Wrap(
@@ -75,6 +114,14 @@ class _AvisosPageState extends State<AvisosPage> {
               selected: _somenteNaoLidos,
               onTap: () => setState(() => _somenteNaoLidos = true),
             ),
+            for (final categoria in CategoriaAviso.values)
+              _FilterChip(
+                label: categoria.rotulo,
+                selected: _categoria == categoria,
+                onTap: () => setState(
+                  () => _categoria = _categoria == categoria ? null : categoria,
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 20),
@@ -95,9 +142,11 @@ class _AvisosPageState extends State<AvisosPage> {
             padding: const EdgeInsets.symmetric(vertical: 32),
             child: Center(
               child: Text(
-                _somenteNaoLidos && exibidos.isEmpty
+                exibidos.isNotEmpty || todos.isEmpty
+                    ? 'Nenhum acontecimento próximo.'
+                    : _somenteNaoLidos && naoLidos.isEmpty
                     ? 'Nenhum aviso não lido.'
-                    : 'Nenhum acontecimento próximo.',
+                    : 'Nenhum aviso encontrado.',
                 style: AppText.body,
               ),
             ),
@@ -217,7 +266,7 @@ class _AvisoCard extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: destaque
-                                  ? Colors.white
+                                  ? AppColors.surface
                                   : aviso.categoria.corSoft,
                               borderRadius: BorderRadius.circular(20),
                             ),

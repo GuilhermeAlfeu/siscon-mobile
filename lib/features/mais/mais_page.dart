@@ -4,6 +4,7 @@ import 'package:siscon_mobile/core/navigation/app_routes.dart';
 import 'package:siscon_mobile/core/theme/app_theme.dart';
 import 'package:siscon_mobile/data/app_store.dart';
 import 'package:siscon_mobile/features/mais/widgets/mais_widgets.dart';
+import 'package:siscon_mobile/shared/widgets/detalhe_widgets.dart';
 
 class MaisPage extends StatelessWidget {
   const MaisPage({super.key});
@@ -94,6 +95,24 @@ class MaisPage extends StatelessWidget {
           subtitle: 'Regimentos, atas e arquivos',
           onTap: () => abrir(AppRoutes.documentos),
         ),
+        MaisMenuItem(
+          icon: Icons.phone_outlined,
+          title: 'Contatos úteis',
+          subtitle: 'Portaria, administração e emergências',
+          onTap: () => abrir(AppRoutes.contatos),
+        ),
+        MaisMenuItem(
+          icon: Icons.search_outlined,
+          title: 'Achados e perdidos',
+          subtitle: 'Itens encontrados no condomínio',
+          onTap: () => abrir(AppRoutes.achados),
+        ),
+        MaisMenuItem(
+          icon: Icons.bar_chart_outlined,
+          title: 'Prestação de contas',
+          subtitle: 'Receitas e despesas do condomínio',
+          onTap: () => abrir(AppRoutes.prestacaoContas),
+        ),
         const SizedBox(height: 18),
         const Text('Preferências', style: AppText.sectionTitle),
         const SizedBox(height: 10),
@@ -114,6 +133,24 @@ class MaisPage extends StatelessWidget {
           title: 'Ajuda e suporte',
           subtitle: 'Perguntas frequentes',
           onTap: () => abrir(AppRoutes.ajuda),
+        ),
+        const SizedBox(height: 18),
+        const Text('Perfil de acesso', style: AppText.sectionTitle),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final perfil in PerfilDeAcesso.values)
+              ChoiceChip(
+                label: Text(perfil.rotulo),
+                selected: perfil == AppStore.instance.perfilAtivo,
+                onSelected: (_) => AppStore.instance.escolherPerfil(perfil),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const FaixaDemonstrativa(
+          'Ainda não há login: esta troca só demonstra o que cada perfil faz e não é controle de acesso.',
         ),
         const SizedBox(height: 12),
         TextButton.icon(

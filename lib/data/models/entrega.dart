@@ -1,3 +1,4 @@
+import 'package:siscon_mobile/data/models/json.dart';
 import 'package:siscon_mobile/data/models/perfil_de_acesso.dart';
 import 'package:siscon_mobile/data/models/usuario.dart';
 
@@ -73,8 +74,15 @@ abstract final class TransicoesDeEntrega {
 class EventoEntrega {
   const EventoEntrega({required this.data, required this.descricao});
 
+  factory EventoEntrega.deJson(Json json) => EventoEntrega(
+    data: DateTime.parse(json['data'] as String),
+    descricao: json['descricao'] as String,
+  );
+
   final DateTime data;
   final String descricao;
+
+  Json paraJson() => {'data': data.toIso8601String(), 'descricao': descricao};
 }
 
 class Entrega {
@@ -89,6 +97,25 @@ class Entrega {
     this._codigo,
     List<EventoEntrega>? historico,
   }) : historico = historico ?? [];
+
+  factory Entrega.deJson(Json json) {
+    final codigo = json['codigo'] as String?;
+    return Entrega(
+      id: json['id'] as String,
+      tipo: TipoEntrega.values.byName(json['tipo'] as String),
+      unidade: Unidade(
+        condominio: json['condominio'] as String,
+        bloco: json['bloco'] as String,
+        apartamento: json['apartamento'] as String,
+      ),
+      criadaEm: DateTime.parse(json['criadaEm'] as String),
+      estabelecimento: json['estabelecimento'] as String,
+      observacao: json['observacao'] as String,
+      status: StatusEntrega.values.byName(json['status'] as String),
+      codigo: codigo == null ? null : CodigoDoAplicativo(codigo),
+      historico: listaDeJson(json['historico'], EventoEntrega.deJson),
+    );
+  }
 
   static const _podemConsultarCodigo = {
     PerfilDeAcesso.morador,
@@ -120,4 +147,19 @@ class Entrega {
       _podemConsultarCodigo.contains(perfil) ? _codigo?._valor : null;
 
   void removerCodigo() => _codigo = null;
+
+  /// Usado só no estado salvo na área privada do app.
+  Json paraJson() => {
+    'id': id,
+    'tipo': tipo.name,
+    'condominio': unidade.condominio,
+    'bloco': unidade.bloco,
+    'apartamento': unidade.apartamento,
+    'criadaEm': criadaEm.toIso8601String(),
+    'estabelecimento': estabelecimento,
+    'observacao': observacao,
+    'status': status.name,
+    'codigo': _codigo?._valor,
+    'historico': historico.map((e) => e.paraJson()).toList(),
+  };
 }

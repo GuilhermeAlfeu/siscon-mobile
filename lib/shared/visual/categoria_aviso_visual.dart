@@ -9,12 +9,14 @@ extension CategoriaAvisoVisual on CategoriaAviso {
     CategoriaAviso.manutencao => AppColors.orange,
     CategoriaAviso.reuniao => AppColors.purple,
     CategoriaAviso.areasComuns => AppColors.success,
+    CategoriaAviso.portaria => AppColors.primary,
   };
 
   Color get corSoft => switch (this) {
     CategoriaAviso.manutencao => AppColors.orangeSoft,
     CategoriaAviso.reuniao => AppColors.purpleSoft,
     CategoriaAviso.areasComuns => AppColors.successSoft,
+    CategoriaAviso.portaria => AppColors.primarySoft,
   };
 
   IconData get iconeDoLocal => switch (this) {

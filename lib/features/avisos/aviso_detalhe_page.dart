@@ -29,6 +29,18 @@ class _AvisoDetalhePageState extends State<AvisoDetalhePage> {
     });
   }
 
+  Future<void> _excluir(Aviso aviso) async {
+    final confirmado = await confirmarAcao(
+      context,
+      titulo: 'Excluir aviso',
+      mensagem: 'Excluir "${aviso.titulo}"?',
+      acao: 'Excluir',
+    );
+    if (!confirmado || !mounted) return;
+    _store.excluirAviso(aviso);
+    Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -103,9 +115,18 @@ class _AvisoDetalhePageState extends State<AvisoDetalhePage> {
                 naoLido ? 'Marcar como lido' : 'Marcar como não lido',
               ),
             ),
+            if (aviso.criadoNoApp &&
+                Permissoes.publicarAvisos(_store.perfilAtivo)) ...[
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: () => _excluir(aviso),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Excluir aviso'),
+              ),
+            ],
             const SizedBox(height: 16),
             const FaixaDemonstrativa(
-              'Aviso de demonstração. A leitura fica registrada apenas nesta sessão.',
+              'Aviso de demonstração. A leitura fica registrada apenas neste aparelho.',
             ),
           ],
         );

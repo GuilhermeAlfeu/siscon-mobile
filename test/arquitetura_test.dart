@@ -24,6 +24,12 @@ class _RepositorioDeTeste implements SisconRepository {
   Future<List<Entrega>> buscarEntregas() async => [];
 
   @override
+  Future<List<Contato>> buscarContatos() async => [];
+
+  @override
+  Future<List<Lancamento>> buscarLancamentos() async => [];
+
+  @override
   Future<RegrasDeRecebimento> buscarRegrasDeRecebimento() async =>
       const RegrasDeRecebimento(
         modalidade: ModalidadeDeRecebimento.somentePortaria,

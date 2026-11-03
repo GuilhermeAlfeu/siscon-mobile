@@ -4,11 +4,12 @@ import 'package:siscon_mobile/data/models/models.dart';
 
 /// Registro de entregas, separado do restante do `AppStore`.
 ///
-/// O morador só registra e cancela. Não há aqui nenhuma forma de marcar uma
-/// entrega como recebida: isso virá da portaria, com backend e autenticação.
+/// O morador só registra e cancela; confirmar o recebimento é da portaria.
+/// Sem login, isso vale apenas para o perfil escolhido na demonstração.
 mixin EstadoDeEntregas on ChangeNotifier {
   DateTime get agora;
   Usuario get usuario;
+  PerfilDeAcesso get perfilAtivo;
   String novoId(String prefixo);
 
   List<Entrega> entregas = [];
@@ -53,10 +54,35 @@ mixin EstadoDeEntregas on ChangeNotifier {
   }
 
   bool podeCancelarEntrega(Entrega entrega) => TransicoesDeEntrega.permitida(
-    PerfilDeAcesso.morador,
+    perfilAtivo,
     entrega.status,
     StatusEntrega.cancelada,
   );
+
+  bool podeConfirmarEntrega(Entrega entrega) =>
+      Permissoes.confirmarEntregas(perfilAtivo) &&
+      TransicoesDeEntrega.permitida(
+        perfilAtivo,
+        entrega.status,
+        StatusEntrega.recebida,
+      );
+
+  /// Ação explícita da portaria; revelar o código não passa por aqui. O
+  /// código já cumpriu sua função e é descartado.
+  bool confirmarRecebimento(Entrega entrega) {
+    if (!podeConfirmarEntrega(entrega)) return false;
+    entrega
+      ..status = StatusEntrega.recebida
+      ..removerCodigo()
+      ..historico.add(
+        EventoEntrega(
+          data: agora,
+          descricao: 'Recebimento confirmado no perfil Portaria (demonstração)',
+        ),
+      );
+    notifyListeners();
+    return true;
+  }
 
   /// O código deixa de ser necessário e é descartado junto com o registro.
   bool cancelarEntrega(Entrega entrega) {

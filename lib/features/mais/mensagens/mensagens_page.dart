@@ -87,7 +87,7 @@ class _Balao extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         constraints: const BoxConstraints(maxWidth: 300),
         decoration: BoxDecoration(
-          color: daAdministracao ? Colors.white : AppColors.primarySoft,
+          color: daAdministracao ? AppColors.surface : AppColors.primarySoft,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Text(mensagem.texto),

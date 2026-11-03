@@ -50,7 +50,7 @@ void main() {
 
       expect(entrega.codigoPara(PerfilDeAcesso.morador), codigo);
       expect(entrega.codigoPara(PerfilDeAcesso.portaria), codigo);
-      expect(entrega.codigoPara(PerfilDeAcesso.administracao), isNull);
+      expect(entrega.codigoPara(PerfilDeAcesso.sindico), isNull);
     });
 
     test('não vaza por texto, histórico nem alerta', () {
@@ -122,7 +122,7 @@ void main() {
       );
       expect(
         TransicoesDeEntrega.permitida(
-          PerfilDeAcesso.administracao,
+          PerfilDeAcesso.sindico,
           StatusEntrega.aguardando,
           StatusEntrega.recebida,
         ),

@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import 'package:siscon_mobile/data/app_store.dart';
 import 'package:siscon_mobile/features/mais/widgets/mais_widgets.dart';
+import 'package:siscon_mobile/shared/widgets/campo_de_foto.dart';
 
 class NovaSolicitacaoDialog extends StatefulWidget {
   const NovaSolicitacaoDialog({super.key});
@@ -15,6 +18,7 @@ class _NovaSolicitacaoDialogState extends State<NovaSolicitacaoDialog> {
   final _titulo = TextEditingController();
   final _descricao = TextEditingController();
   String _categoria = Solicitacao.categorias.first;
+  Uint8List? _foto;
 
   @override
   void dispose() {
@@ -43,6 +47,7 @@ class _NovaSolicitacaoDialogState extends State<NovaSolicitacaoDialog> {
         descricao: _descricao.text.trim(),
         categoria: _categoria,
         criadaEm: agora,
+        foto: _foto,
         historico: [
           EventoSolicitacao(
             data: agora,
@@ -81,6 +86,11 @@ class _NovaSolicitacaoDialogState extends State<NovaSolicitacaoDialog> {
               controller: _descricao,
               maxLines: 3,
               decoration: decoracaoCampo('Descrição'),
+            ),
+            const SizedBox(height: 12),
+            CampoDeFoto(
+              foto: _foto,
+              aoMudar: (foto) => setState(() => _foto = foto),
             ),
           ],
         ),

@@ -14,6 +14,8 @@ abstract interface class SisconRepository {
   Future<List<Reserva>> buscarReservas();
   Future<List<Encomenda>> buscarEncomendas();
   Future<List<Entrega>> buscarEntregas();
+  Future<List<Contato>> buscarContatos();
+  Future<List<Lancamento>> buscarLancamentos();
   Future<RegrasDeRecebimento> buscarRegrasDeRecebimento();
   Future<List<Visitante>> buscarVisitantes();
   Future<List<Solicitacao>> buscarSolicitacoes();

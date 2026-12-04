@@ -1,6 +1,16 @@
-# SISCON
+# SISCON Mobile
 
-Aplicativo de gestão de condomínios para moradores, portaria e síndico, feito em Flutter.
+Aplicativo de gestão de condomínios para moradores, portaria e síndico, feito em **Flutter**.
+
+É a versão mobile do [SISCON](https://github.com/yanpablo-dev/SISCON), feita em parceria com [Yan Pablo](https://github.com/yanpablo-dev): eu desenvolvi o app e ele, o sistema web.
+
+## Funcionalidades
+
+- Áreas separadas para morador, portaria e síndico
+- Central da Portaria e Entrega Segura (registro de entregas)
+- Perfil com foto
+- Dados salvos no próprio aparelho
+- Testes automatizados
 
 ## Como rodar
 

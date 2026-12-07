@@ -6,6 +6,12 @@ Aplicativo de gestão de condomínios para moradores, portaria e síndico, feito
 
 É a versão mobile do [SISCON](https://github.com/yanpablo-dev/SISCON), feita em parceria com [Yan Pablo](https://github.com/yanpablo-dev): eu desenvolvi o app e ele, o sistema web.
 
+## Telas
+
+| Início | Finanças | Reservas | Serviços |
+|---|---|---|---|
+| <img src="docs/telas/inicio.png" width="200" alt="Início"> | <img src="docs/telas/financas.png" width="200" alt="Finanças"> | <img src="docs/telas/reservas.png" width="200" alt="Reservas"> | <img src="docs/telas/servicos.png" width="200" alt="Serviços"> |
+
 ## Funcionalidades
 
 - Áreas separadas para morador, portaria e síndico

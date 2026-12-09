@@ -2,6 +2,8 @@
 
 [![Testes](https://github.com/GuilhermeAlfeu/siscon-mobile/actions/workflows/testes.yml/badge.svg)](https://github.com/GuilhermeAlfeu/siscon-mobile/actions/workflows/testes.yml)
 
+**[▶ Testar a demonstração online](https://guilhermealfeu.github.io/siscon-mobile/)**: roda no navegador, com dados fictícios.
+
 Aplicativo de gestão de condomínios para moradores, portaria e síndico, feito em **Flutter**.
 
 É a versão mobile do [SISCON](https://github.com/yanpablo-dev/SISCON), feita em parceria com [Yan Pablo](https://github.com/yanpablo-dev): eu desenvolvi o app e ele, o sistema web.
